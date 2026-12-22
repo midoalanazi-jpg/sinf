@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محمصة صنف — نظام الجرد والمبيعات والمصروفات</title>
+  <!-- خط عربي واضح وحديث (Almarai) مع خطوط نظام بديلة للعمل بدون إنترنت -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="simple-shell">
+
+    <!-- شريط علوي بسيط وواضح -->
+    <header class="topbar">
+      <div class="topbar-start">
+        <button type="button" class="back-home-btn" id="btn-back-home" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="m12 5 7 7-7 7"/>
+          </svg>
+          <span>الرئيسية</span>
+        </button>
+
+        <div class="brand-mini" id="brand-home-trigger">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+              <line x1="6" y1="2" x2="6" y2="4"/>
+              <line x1="10" y1="2" x2="10" y2="4"/>
+              <line x1="14" y1="2" x2="14" y2="4"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <strong id="page-title">محمصة صنف</strong>
+            <span id="today-label" class="muted-text"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btn-export-json" title="تصدير نسخة احتياطية JSON" aria-label="تصدير البيانات JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <label class="icon-btn file-label" for="input-import-json" title="استيراد نسخة احتياطية JSON" aria-label="استيراد البيانات JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <input type="file" id="input-import-json" accept="application/json,.json" hidden>
+        </label>
+
+        <button type="button" class="theme-toggle" id="btn-theme-toggle" aria-label="تبديل المظهر الفاتح أو الداكن">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span id="theme-label">الوضع الداكن</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ======================= 0) الصفحة الرئيسية التفاعلية ======================= -->
+      <section id="view-home" class="view active home-view" aria-label="الصفحة الرئيسية">
+        <div class="scene-card">
+          <!-- مشهد المحمصة التفاعلي (SVG مرسوم بدقة يدعم الوضع الفاتح والداكن) -->
+          <svg class="roastery-scene" viewBox="0 0 920 500" role="img" aria-label="مشهد تفاعلي للمحمصة: كاشير للمبيعات، رف للمخزون، صندوق محاسبة للمصروفات، ومجلد إدارة فوق الرف">
+            <!-- خلفية جدار المحمصة الدافئة -->
+            <rect x="0" y="0" width="920" height="430" rx="22" class="scene-wall"/>
+            <!-- خط تزييني ناعم للجدار -->
+            <rect x="0" y="340" width="920" height="90" class="scene-wainscot"/>
+            <!-- الأرضية -->
+            <rect x="0" y="430" width="920" height="70" rx="14" class="scene-floor"/>
+            <line x1="0" y1="430" x2="920" y2="430" class="scene-floor-line"/>
+
+            <!-- زخرفة دافئة خفيفة (إطار لوحة صغيرة / لمبة معلقة فوق الكاشير) -->
+            <g class="scene-decor" aria-hidden="true">
+              <line x1="635" y1="0" x2="635" y2="62" stroke="var(--scene-ink)" stroke-width="3" opacity="0.5"/>
+              <path d="M598 92 C598 66 672 66 672 92 Z" class="scene-lamp"/>
+              <ellipse cx="635" cy="94" rx="16" ry="5" fill="#fde68a" opacity="0.9"/>
+              <polygon points="602,94 668,94 745,255 525,255" fill="#fde68a" opacity="0.08"/>
+            </g>
+
+            <!-- =====================================================
+                 1) مجلد الإدارة (فوق الرف) ← يفتح لوحة الإدارة
+                 ===================================================== -->
+            <g class="scene-hotspot" data-view="dashboard" role="button" tabindex="0" aria-label="مجلد الإدارة — فتح لوحة الإدارة">
+              <title>مجلد الإدارة — لوحة الإدارة والتقارير</title>
+              <!-- ظل خفيف -->
+              <ellipse cx="260" cy="144" rx="92" ry="8" class="scene-shadow"/>
+              <!-- جسم المجلد -->
+              <path d="M174 62 Q174 52 184 52 H234 L248 68 H336 Q346 68 346 78 V136 Q346 144 336 144 H184 Q174 144 174 136 Z" class="obj-folder-back"/>
+              <!-- أوراق بيضاء ظاهرة من المجلد -->
+              <rect x="192" y="70" width="138" height="22" rx="4" fill="#fffdf9" stroke="var(--scene-ink)" stroke-width="2" opacity="0.95"/>
+              <line x1="208" y1="78" x2="290" y2="78" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- غلاف المجلد الأمامي -->
+              <rect x="174" y="80" width="172" height="64" rx="10" class="obj-folder-front"/>
+              <!-- علامة تبويب ومؤشر رسم بياني صغير -->
+              <circle cx="204" cy="112" r="14" fill="rgba(255,255,255,0.2)"/>
+              <path d="M196 118 V112 M204 118 V105 M212 118 V109" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+              <!-- النص داخل المجلد -->
+              <text x="282" y="110" text-anchor="middle" class="obj-title-light">مجلد الإدارة</text>
+              <text x="282" y="129" text-anchor="middle" class="obj-sub-light">الأرباح والتقارير</text>
+            </g>
+
+            <!-- =====================================================
+                 2) الرف (بجانب الكاشير) ← يفتح المخزون
+                 ===================================================== -->
+            <g class="scene-hotspot" data-view="inventory" role="button" tabindex="0" aria-label="الرف — فتح المخزون والأصناف">
+              <title>الرف — إدارة المخزون والأصناف</title>
+              <!-- ظل -->
+              <ellipse cx="260" cy="432" rx="168" ry="10" class="scene-shadow"/>
+              <!-- هيكل الرف الخشبي -->
+              <rect x="108" y="146" width="304" height="284" rx="12" class="obj-shelf-frame"/>
+              <rect x="122" y="158" width="276" height="256" rx="6" class="obj-shelf-inner"/>
+
+              <!-- الألواح الخشبية للرف -->
+              <rect x="116" y="236" width="288" height="14" rx="4" class="obj-shelf-plank"/>
+              <rect x="116" y="324" width="288" height="14" rx="4" class="obj-shelf-plank"/>
+              <rect x="116" y="408" width="288" height="14" rx="4" class="obj-shelf-plank"/>
+
+              <!-- أكياس قهوة وعلب على الرف العلوي -->
+              <g>
+                <path d="M148 184 L184 184 L190 236 L142 236 Z" fill="#a4572d" class="obj-stroke"/>
+                <rect x="150" y="198" width="32" height="20" rx="3" fill="#faf3ea"/>
+                <path d="M204 176 L246 176 L252 236 L198 236 Z" fill="#3a6b4c" class="obj-stroke"/>
+                <rect x="208" y="194" width="34" height="20" rx="3" fill="#faf3ea"/>
+                <path d="M266 184 L302 184 L308 236 L260 236 Z" fill="#c47d34" class="obj-stroke"/>
+                <rect x="268" y="198" width="32" height="20" rx="3" fill="#faf3ea"/>
+                <!-- مرطبان بن -->
+                <rect x="322" y="188" width="44" height="48" rx="8" fill="#6f462c" class="obj-stroke"/>
+                <rect x="326" y="179" width="36" height="10" rx="4" fill="#d9a066" class="obj-stroke"/>
+                <circle cx="344" cy="212" r="9" fill="#faf3ea" opacity="0.85"/>
+              </g>
+
+              <!-- علب ومنتجات على الرف الأوسط -->
+              <g>
+                <rect x="142" y="274" width="60" height="50" rx="6" fill="#d9b084" class="obj-stroke"/>
+                <line x1="154" y1="292" x2="190" y2="292" stroke="#6f462c" stroke-width="3" stroke-linecap="round"/>
+                <line x1="154" y1="304" x2="180" y2="304" stroke="#6f462c" stroke-width="3" stroke-linecap="round"/>
+
+                <rect x="218" y="266" width="52" height="58" rx="6" fill="#8b5a3c" class="obj-stroke"/>
+                <rect x="226" y="280" width="36" height="22" rx="3" fill="#faf3ea"/>
+
+                <rect x="286" y="278" width="42" height="46" rx="6" fill="#4f6d7a" class="obj-stroke"/>
+                <rect x="336" y="272" width="42" height="52" rx="6" fill="#b86b3a" class="obj-stroke"/>
+              </g>
+
+              <!-- أكياس قهوة خضراء كبيرة في الرف السفلي -->
+              <g>
+                <rect x="136" y="352" width="102" height="56" rx="14" fill="#c7a983" class="obj-stroke"/>
+                <text x="187" y="385" text-anchor="middle" font-size="14" font-weight="800" fill="#4a311e">خضراء</text>
+                <rect x="252" y="356" width="122" height="52" rx="14" fill="#7c5236" class="obj-stroke"/>
+                <text x="313" y="387" text-anchor="middle" font-size="14" font-weight="800" fill="#faf3ea">محمصة</text>
+              </g>
+
+              <!-- لافتة الرف الواضحة -->
+              <g transform="translate(260, 290)">
+                <rect x="-78" y="-26" width="156" height="50" rx="14" class="obj-badge"/>
+                <text x="0" y="-4" text-anchor="middle" class="obj-badge-title">المخزون (الرف)</text>
+                <text x="0" y="15" text-anchor="middle" class="obj-badge-sub" id="home-badge-inventory">جاري التحميل...</text>
+              </g>
+            </g>
+
+            <!-- =====================================================
+                 طاولة الكاشير (تربط الكاشير بالأعلى والصندوق بالأسفل)
+                 ===================================================== -->
+            <g>
+              <ellipse cx="635" cy="432" rx="192" ry="11" class="scene-shadow"/>
+              <!-- جسم الطاولة الخشبية -->
+              <rect x="462" y="294" width="346" height="136" rx="12" class="obj-counter-body"/>
+              <!-- سطح الطاولة -->
+              <rect x="446" y="276" width="378" height="24" rx="8" class="obj-counter-top"/>
+              <!-- فجوة أسفل الكاشير يوضع فيها صندوق المحاسبة -->
+              <rect x="492" y="314" width="286" height="98" rx="10" class="obj-counter-niche"/>
+            </g>
+
+            <!-- =====================================================
+                 3) الكاشير (فوق الطاولة) ← يفتح المبيعات اليومية
+                 ===================================================== -->
+            <g class="scene-hotspot" data-view="sales" role="button" tabindex="0" aria-label="الكاشير — فتح المبيعات اليومية">
+              <title>الكاشير — تسجيل المبيعات اليومية</title>
+              <!-- كوب قهوة صغير بجانب الكاشير -->
+              <g aria-hidden="true">
+                <path d="M510 242 H542 L538 276 H514 Z" fill="#faf3ea" class="obj-stroke"/>
+                <rect x="506" y="236" width="40" height="8" rx="3" fill="#8c4a22" class="obj-stroke"/>
+                <path d="M516 228 Q514 220 518 214 M528 228 Q526 220 530 214" fill="none" stroke="var(--scene-ink)" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
+              </g>
+
+              <!-- قاعدة الكاشير -->
+              <rect x="572" y="256" width="136" height="20" rx="6" class="obj-pos-base"/>
+              <rect x="622" y="230" width="36" height="30" rx="4" class="obj-pos-base"/>
+
+              <!-- شاشة الكاشير -->
+              <rect x="556" y="128" width="168" height="108" rx="14" class="obj-pos-frame"/>
+              <rect x="568" y="140" width="144" height="84" rx="8" class="obj-pos-screen"/>
+              <!-- تفاصيل الشاشة -->
+              <text x="640" y="170" text-anchor="middle" class="obj-pos-title">الكاشير</text>
+              <text x="640" y="191" text-anchor="middle" class="obj-pos-sub">المبيعات اليومية</text>
+              <text x="640" y="212" text-anchor="middle" class="obj-pos-value" id="home-badge-sales">0.00 ر.س</text>
+
+              <!-- قارئ بطاقة شبكة صغير بجانب الكاشير -->
+              <g>
+                <rect x="738" y="214" width="54" height="62" rx="9" fill="#3a2f2a" class="obj-stroke"/>
+                <rect x="746" y="222" width="38" height="20" rx="4" fill="#6ca8dc"/>
+                <rect x="747" y="248" width="10" height="7" rx="2" fill="#e6dace"/>
+                <rect x="760" y="248" width="10" height="7" rx="2" fill="#e6dace"/>
+                <rect x="773" y="248" width="10" height="7" rx="2" fill="#e6dace"/>
+                <rect x="747" y="259" width="23" height="7" rx="2" fill="#57b887"/>
+                <rect x="773" y="259" width="10" height="7" rx="2" fill="#e57a6d"/>
+              </g>
+            </g>
+
+            <!-- =====================================================
+                 4) صندوق المحاسبة (تحت الكاشير) ← يفتح المصروفات
+                 ===================================================== -->
+            <g class="scene-hotspot" data-view="expenses" role="button" tabindex="0" aria-label="صندوق المحاسبة — فتح المصروفات">
+              <title>صندوق المحاسبة — تسجيل المصروفات</title>
+              <!-- جسم الدرج المعدني / الخشبي -->
+              <rect x="510" y="324" width="250" height="78" rx="10" class="obj-cashbox"/>
+              <!-- شريط علوي أنيق للصندوق -->
+              <rect x="510" y="324" width="250" height="10" rx="5" fill="rgba(255,255,255,0.12)"/>
+              <!-- مقبض الدرج -->
+              <rect x="605" y="338" width="60" height="11" rx="5.5" fill="#e6c48a" class="obj-stroke"/>
+              <!-- قفل دائري صغير -->
+              <circle cx="542" cy="364" r="10" fill="#d9b084" class="obj-stroke"/>
+              <line x1="542" y1="359" x2="542" y2="369" stroke="#3b2618" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- النص داخل صندوق المحاسبة -->
+              <text x="642" y="372" text-anchor="middle" class="obj-title-light">صندوق المحاسبة</text>
+              <text x="642" y="391" text-anchor="middle" class="obj-sub-light" id="home-badge-expenses">المصروفات</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- أزرار نصية كبيرة بديلة ومريحة للجوال (تعزز الوضوح وسهولة اللمس) -->
+        <div class="quick-tiles">
+          <button type="button" class="quick-tile tile-sales" data-view="sales">
+            <strong>الكاشير</strong>
+            <span>المبيعات اليومية</span>
+          </button>
+          <button type="button" class="quick-tile tile-inventory" data-view="inventory">
+            <strong>الرف</strong>
+            <span>المخزون والأصناف</span>
+          </button>
+          <button type="button" class="quick-tile tile-expenses" data-view="expenses">
+            <strong>صندوق المحاسبة</strong>
+            <span>المصروفات</span>
+          </button>
+          <button type="button" class="quick-tile tile-dashboard" data-view="dashboard">
+            <strong>مجلد الإدارة</strong>
+            <span>الأرباح والتقارير</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ======================= 1) لوحة الإدارة (نظام الأشهر الـ 12 والأرشيف) ======================= -->
+      <section id="view-dashboard" class="view" hidden>
+        <!-- شريط السنة وزر تجديد للشهر وتصفير مبيعات الكاشير -->
+        <article class="card month-header-bar">
+          <div class="month-header-info">
+            <h2 id="dash-month-heading">ملخص الشهر الحالي</h2>
+            <span class="badge-income" id="dash-month-status">الشهر الحالي (مباشر)</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-renew-month">
+            تجديد للشهر وتصفير الكاشير
+          </button>
+        </article>
+
+        <!-- 12 بطاقة للأشهر (المنتهي لون مختلف / الحالي أخضر / القادم باهت غير مفعل) -->
+        <div class="months-grid" id="months-grid" role="group" aria-label="بطاقات الأشهر الـ 12"></div>
+
+        <div class="kpi-grid kpi-grid-4">
+          <article class="card kpi-card income">
+            <span class="kpi-label">إجمالي الدخل</span>
+            <strong class="kpi-value" id="kpi-income">0.00 ر.س</strong>
+            <span class="kpi-sub" id="kpi-income-count">0 عملية بيع</span>
+          </article>
+          <article class="card kpi-card expense">
+            <span class="kpi-label">إجمالي المصروفات</span>
+            <strong class="kpi-value" id="kpi-expenses">0.00 ر.س</strong>
+            <span class="kpi-sub" id="kpi-expense-count">0 مصروف</span>
+          </article>
+          <article class="card kpi-card profit">
+            <span class="kpi-label">صافي الربح</span>
+            <strong class="kpi-value" id="kpi-profit">0.00 ر.س</strong>
+            <span class="kpi-sub" id="kpi-profit-margin">الدخل − المصروفات</span>
+          </article>
+          <article class="card kpi-card bank">
+            <span class="kpi-label">رصيد الشبكة / البنك</span>
+            <strong class="kpi-value" id="kpi-bank-balance">0.00 ر.س</strong>
+            <span class="kpi-sub" id="kpi-bank-sub">يشمل إيداعات الكاش للبنك</span>
+          </article>
+          <article class="card kpi-card cash-now">
+            <span class="kpi-label">الكاش الآن</span>
+            <strong class="kpi-value" id="kpi-cash-now">0.00 ر.س</strong>
+            <span class="kpi-sub">الموجود في الصندوق حالياً</span>
+          </article>
+        </div>
+
+        <!-- تقرير الأصناف وعدد مبيعاتها (قبل الرسوم البيانية) -->
+        <article class="card">
+          <div class="card-head">
+            <h2>مبيعات الأصناف</h2>
+            <span class="badge-soft" id="dash-items-period">الشهر الحالي</span>
+          </div>
+          <div class="table-wrap">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th>الصنف</th>
+                  <th>الحجم</th>
+                  <th>عدد المبيعات</th>
+                  <th>المتبقي بالرف</th>
+                </tr>
+              </thead>
+              <tbody id="dash-items-report-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-head">
+              <h2>توزيع طرق الدفع</h2>
+              <span class="badge-soft" id="chart-payment-period">اليوم</span>
+            </div>
+            <div id="chart-payments" class="chart-box"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>مقارنة الدخل بالمصروفات</h2>
+              <span class="badge-soft" id="chart-compare-period">اليوم</span>
+            </div>
+            <div id="chart-compare" class="chart-box"></div>
+          </article>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <div class="card-head">
+              <h2>أصناف منخفضة المخزون</h2>
+              <span class="badge-warn" id="low-stock-count">0</span>
+            </div>
+            <div id="dashboard-low-stock" class="list-stack"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>المبالغ المستحقة (الآجل)</h2>
+              <span class="badge-accent" id="credit-due-total">0.00 ر.س</span>
+            </div>
+            <div id="dashboard-credits" class="list-stack"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ======================= 2) المبيعات اليومية (الكاشير) — يومية مبيعات ومصروفات ======================= -->
+      <section id="view-sales" class="view" hidden>
+        <article class="card daily-entry-card">
+          <div class="daily-entry-head">
+            <h2><span class="plus-mark">+</span> تسجيل يومية مبيعات ومصروفات جديدة</h2>
+          </div>
+
+          <form id="daily-form" novalidate>
+            <div class="daily-fields-row">
+              <div class="field">
+                <label for="daily-date">التاريخ</label>
+                <input type="date" id="daily-date" required>
+              </div>
+              <div class="field">
+                <label for="daily-cash">كاش (نقد)</label>
+                <input type="number" id="daily-cash" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field">
+                <label for="daily-network">شبكة (مدى/بطاقة)</label>
+                <input type="number" id="daily-network" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field">
+                <label for="daily-transfer">تحويل بنكي</label>
+                <input type="number" id="daily-transfer" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field field-credit">
+                <label for="daily-credit">آجل (ذمم)</label>
+                <input type="number" id="daily-credit" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field field-exp">
+                <label for="daily-exp-cash">مصروف كاش</label>
+                <input type="number" id="daily-exp-cash" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field field-exp">
+                <label for="daily-exp-network">مصروف شبكة</label>
+                <input type="number" id="daily-exp-network" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="field daily-submit-wrap">
+                <button type="submit" class="btn btn-coffee btn-lg">حفظ اليومية</button>
+              </div>
+            </div>
+
+            <div class="daily-notes-box">
+              <div class="field">
+                <label for="daily-exp-cash-note">بيان / سبب مصروف الكاش</label>
+                <input type="text" id="daily-exp-cash-note" placeholder="أدخل مبلغ مصروف الكاش أولاً..." disabled>
+              </div>
+              <div class="field">
+                <label for="daily-exp-network-note">بيان / سبب مصروف الشبكة</label>
+                <input type="text" id="daily-exp-network-note" placeholder="أدخل مبلغ مصروف الشبكة أولاً..." disabled>
+              </div>
+            </div>
+
+            <p class="form-error" id="daily-error" role="alert" hidden style="margin-top:10px;"></p>
+          </form>
+        </article>
+
+        <!-- جدول اليوميات المسجلة -->
+        <article class="card daily-table-card">
+          <div class="table-wrap">
+            <table class="daily-table">
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>كاش</th>
+                  <th>شبكة</th>
+                  <th>تحويل</th>
+                  <th>الآجل (انقر للسداد)</th>
+                  <th class="th-total">إجمالي المبيعات</th>
+                  <th>مصروف كاش</th>
+                  <th>مصروف شبكة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="daily-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ======================= 3) صندوق المحاسبة (كاش فقط — مرتبط بالكاشير) ======================= -->
+      <section id="view-expenses" class="view" hidden>
+        <!-- بطاقة رصيد الصندوق كاش فقط -->
+        <div class="cashbox-hero-grid">
+          <article class="card cashbox-balance-card">
+            <span class="kpi-label">الموجود في الصندوق (كاش فقط)</span>
+            <strong class="cashbox-balance-value" id="cb-balance">0.00 ر.س</strong>
+          </article>
+          <article class="card kpi-card income">
+            <span class="kpi-label">إجمالي دخول الكاش</span>
+            <strong class="kpi-value" id="cb-total-in">0.00 ر.س</strong>
+          </article>
+          <article class="card kpi-card expense">
+            <span class="kpi-label">إجمالي خروج الكاش</span>
+            <strong class="kpi-value" id="cb-total-out">0.00 ر.س</strong>
+          </article>
+        </div>
+
+        <!-- نموذج سريع لإضافة حركة كاش يدوية للصندوق (اختياري) -->
+        <article class="card">
+          <div class="card-head">
+            <h2>إضافة حركة كاش يدوية</h2>
+            <span class="muted-text">مبيعات ومصروفات الكاشير تُضاف تلقائياً</span>
+          </div>
+          <form id="cashbox-form" class="cashbox-form" novalidate>
+            <div class="field">
+              <label for="cb-date">التاريخ</label>
+              <input type="date" id="cb-date" required>
+            </div>
+            <div class="field cb-type-field">
+              <span class="field-label">الحركة</span>
+              <div class="cb-type-picker" role="radiogroup" aria-label="نوع حركة الصندوق">
+                <label class="cb-type-option opt-in">
+                  <input type="radio" name="cb-type" value="in" checked>
+                  <span>دخول كاش (+)</span>
+                </label>
+                <label class="cb-type-option opt-out">
+                  <input type="radio" name="cb-type" value="out">
+                  <span>خروج كاش (−)</span>
+                </label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cb-amount">المبلغ (ر.س)</label>
+              <input type="number" id="cb-amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
+            <label class="cb-bank-check" id="cb-bank-wrap" hidden>
+              <input type="checkbox" id="cb-bank-deposit">
+              <span>إيداع للبنك</span>
+            </label>
+            <div class="field cb-reason-field">
+              <label for="cb-reason" id="cb-reason-label">السبب (إلزامي)</label>
+              <input type="text" id="cb-reason" placeholder="مثال: إيداع فكة / سحب للإدارة / تسليم بنكي" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">حفظ</button>
+          </form>
+          <p class="form-error" id="cb-error" role="alert" hidden style="margin-top:10px;"></p>
+        </article>
+
+        <!-- سجل حركات الصندوق (كاش فقط) -->
+        <article class="card">
+          <div class="card-head">
+            <h2>سجل الصندوق (دخول وخروج الكاش)</h2>
+            <select id="cb-filter-type" aria-label="تصفية حركات الصندوق">
+              <option value="الكل">كل الحركات</option>
+              <option value="in">دخول كاش فقط</option>
+              <option value="out">خروج كاش فقط</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>النوع</th>
+                  <th>المبلغ</th>
+                  <th>السبب</th>
+                  <th>المصدر</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="cashbox-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ======================= 4) المخزون (الرف) — مبسط جداً ======================= -->
+      <section id="view-inventory" class="view" hidden>
+        <!-- نموذج إضافة للرف: خياران (إضافة إلى صنف موجود / إضافة صنف جديد) -->
+        <article class="card">
+          <div class="card-head">
+            <h2>إضافة إلى الرف</h2>
+            <div class="segmented" role="tablist" aria-label="طريقة الإضافة للرف">
+              <button type="button" class="seg-btn active" data-shelf-mode="existing">إضافة إلى صنف موجود</button>
+              <button type="button" class="seg-btn" data-shelf-mode="new">إضافة صنف جديد</button>
+            </div>
+          </div>
+
+          <form id="item-form" class="shelf-add-form" novalidate>
+            <!-- وضع 1: اختيار صنف موجود -->
+            <div class="field" id="shelf-existing-wrap">
+              <label for="shelf-existing-item">اختر الصنف</label>
+              <select id="shelf-existing-item"></select>
+            </div>
+
+            <!-- وضع 2: إدخال اسم صنف جديد -->
+            <div class="field" id="shelf-new-wrap" hidden>
+              <label for="item-name">اسم الصنف الجديد</label>
+              <input type="text" id="item-name" placeholder="مثال: كولومبي / إثيوبيا يورقاتشيف">
+            </div>
+
+            <!-- اختيار أكثر من حجم مع إدخال العدد قبل الإضافة -->
+            <div class="field">
+              <span class="field-label">اختر الأحجام والعدد (يمكن اختيار أكثر من حجم)</span>
+              <div class="size-multi-grid">
+                <div class="size-multi-card" data-size-card="كيلو">
+                  <label class="size-multi-check">
+                    <input type="checkbox" name="shelf-sizes" value="كيلو">
+                    <span>كيلو</span>
+                  </label>
+                  <input type="number" class="size-qty-input" data-qty-for="كيلو" step="any" min="0" placeholder="العدد" disabled>
+                </div>
+
+                <div class="size-multi-card" data-size-card="نص">
+                  <label class="size-multi-check">
+                    <input type="checkbox" name="shelf-sizes" value="نص">
+                    <span>نص</span>
+                  </label>
+                  <input type="number" class="size-qty-input" data-qty-for="نص" step="any" min="0" placeholder="العدد" disabled>
+                </div>
+
+                <div class="size-multi-card" data-size-card="ربع">
+                  <label class="size-multi-check">
+                    <input type="checkbox" name="shelf-sizes" value="ربع">
+                    <span>ربع</span>
+                  </label>
+                  <input type="number" class="size-qty-input" data-qty-for="ربع" step="any" min="0" placeholder="العدد" disabled>
+                </div>
+
+                <div class="size-multi-card" data-size-card="حبة">
+                  <label class="size-multi-check">
+                    <input type="checkbox" name="shelf-sizes" value="حبة">
+                    <span>حبة</span>
+                  </label>
+                  <input type="number" class="size-qty-input" data-qty-for="حبة" step="any" min="0" placeholder="العدد" disabled>
+                </div>
+              </div>
+            </div>
+
+            <div class="shelf-submit-row">
+              <button type="submit" class="btn btn-primary btn-lg">+ إضافة للرف</button>
+            </div>
+          </form>
+          <p class="form-error" id="item-error" role="alert" hidden style="margin-top:12px;"></p>
+        </article>
+
+        <!-- قائمة الأصناف على الرف (كل محصول في صف واحد مع أعمدة الأحجام) -->
+        <article class="card">
+          <div class="card-head">
+            <h2>أصناف الرف</h2>
+            <span class="badge-soft" id="inventory-count-badge">0 صنف</span>
+          </div>
+          <div class="table-wrap">
+            <table class="simple-table shelf-matrix-table">
+              <thead>
+                <tr>
+                  <th>اسم الصنف</th>
+                  <th>كيلو</th>
+                  <th>نص</th>
+                  <th>ربع</th>
+                  <th>حبة</th>
+                  <th>السجل</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- نافذة تسجيل سداد مبلغ آجل -->
+  <dialog id="modal-repay" class="modal">
+    <form id="repay-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>تسجيل سداد آجل</h3>
+        <button type="button" class="icon-btn" data-close="modal-repay" aria-label="إغلاق">✕</button>
+      </div>
+      <input type="hidden" id="repay-sale-id">
+      <div class="form-grid">
+        <div class="field full-span">
+          <p id="repay-info" class="repay-info"></p>
+        </div>
+        <div class="field">
+          <label for="repay-amount">المبلغ المسدد (ر.س)</label>
+          <input type="number" id="repay-amount" step="0.01" min="0.01" required>
+        </div>
+        <div class="field">
+          <label for="repay-method">طريقة السداد</label>
+          <select id="repay-method" required>
+            <option value="شبكة">شبكة</option>
+            <option value="كاش">كاش</option>
+            <option value="تحويل">تحويل</option>
+          </select>
+        </div>
+      </div>
+      <p class="form-error" id="repay-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-repay">إلغاء</button>
+        <button type="submit" class="btn btn-primary">تأكيد السداد</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة اسم العميل عند تسجيل مبلغ آجل في اليومية -->
+  <dialog id="modal-credit-customer" class="modal">
+    <form id="credit-customer-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>اسم عميل الآجل</h3>
+        <button type="button" class="icon-btn" data-close="modal-credit-customer" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="field">
+        <p id="credit-customer-info" class="repay-info"></p>
+      </div>
+      <div class="field">
+        <label for="credit-customer-input">اسم العميل</label>
+        <input type="text" id="credit-customer-input" placeholder="مثال: مقهى رشفة / أبو محمد" required>
+      </div>
+      <p class="form-error" id="credit-customer-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-credit-customer">إلغاء</button>
+        <button type="submit" class="btn btn-primary">حفظ اليومية</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة سجل تحديثات الصنف الدائم (لا يُمسح أبداً) -->
+  <dialog id="modal-shelf-history" class="modal modal-wide">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="shelf-history-title">سجل تحديثات الصنف</h3>
+        <button type="button" class="icon-btn" data-close="modal-shelf-history" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="table-wrap shelf-history-scroll">
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th>التاريخ والوقت</th>
+              <th>الحجم</th>
+              <th>قبل</th>
+              <th>العملية</th>
+              <th>بعد</th>
+              <th>الملاحظة</th>
+            </tr>
+          </thead>
+          <tbody id="shelf-history-body"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="modal-shelf-history">إغلاق</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- نافذة تحديد المباع من المخزون عند حفظ يومية الكاشير -->
+  <dialog id="modal-sold-items" class="modal modal-wide">
+    <form id="sold-items-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>المباع من المخزون</h3>
+        <span class="badge-accent" id="sold-items-summary">0.00 ر.س</span>
+      </div>
+      <div class="table-wrap sold-table-wrap">
+        <table class="sold-matrix-table">
+          <thead>
+            <tr>
+              <th>الصنف</th>
+              <th>كيلو</th>
+              <th>نص</th>
+              <th>ربع</th>
+              <th>حبة</th>
+            </tr>
+          </thead>
+          <tbody id="sold-items-body"></tbody>
+        </table>
+      </div>
+      <p class="form-error" id="sold-items-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="btn-cancel-sold">إلغاء</button>
+        <button type="submit" class="btn btn-primary">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة تجديد الشهر واختيار الشهر الجديد بعد التصفير -->
+  <dialog id="modal-renew-month" class="modal">
+    <form id="renew-month-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>تجديد للشهر وتصفير الكاشير</h3>
+        <button type="button" class="icon-btn" data-close="modal-renew-month" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="renew-archive-info" class="repay-info"></p>
+      <!-- تنبيه الآجل غير المسدد (يظهر فقط عند وجود مبالغ آجلة لم تُسدَّد) -->
+      <div class="renew-credit-warn" id="renew-credit-warn" hidden>
+        <strong id="renew-credit-warn-title">⚠️ تنبيه: يوجد آجل غير مسدد!</strong>
+        <p id="renew-credit-warn-list"></p>
+        <label class="renew-ack-check">
+          <input type="checkbox" id="renew-credit-ack">
+          <span>اطّلعت على الآجل غير المسدد وأوافق على ترحيله للشهر الجديد</span>
+        </label>
+      </div>
+      <div class="form-grid" style="grid-template-columns: 1.5fr 1fr;">
+        <div class="field">
+          <label for="renew-month-select">اختر الشهر الجديد</label>
+          <select id="renew-month-select" required></select>
+        </div>
+        <div class="field">
+          <label for="renew-year-input">السنة</label>
+          <input type="number" id="renew-year-input" min="2020" max="2100" required>
+        </div>
+      </div>
+      <div class="modal-actions modal-actions-split">
+        <button type="button" class="btn btn-danger-outline" id="btn-full-reset">تجديد البرنامج كاملاً وتصفير كل شيء</button>
+        <div class="modal-actions-right">
+          <button type="button" class="btn btn-outline" data-close="modal-renew-month">إلغاء</button>
+          <button type="submit" class="btn btn-green">حفظ الأرشيف وتصفير الكاشير</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة كلمة السر لتأكيد تصفير البرنامج كاملاً -->
+  <dialog id="modal-reset-pin" class="modal">
+    <form id="reset-pin-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>تأكيد كلمة السر</h3>
+        <button type="button" class="icon-btn" data-close="modal-reset-pin" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="repay-info">أدخل كلمة السر لتأكيد <strong>تجديد البرنامج كاملاً وتصفير كل شيء</strong>:</p>
+      <div class="field">
+        <label for="reset-pin-input">كلمة السر</label>
+        <input type="password" id="reset-pin-input" inputmode="numeric" placeholder="••••" required>
+      </div>
+      <p class="form-error" id="reset-pin-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-reset-pin">إلغاء</button>
+        <button type="submit" class="btn btn-danger-outline">تأكيد التصفير الكامل</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
