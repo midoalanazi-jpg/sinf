@@ -10,6 +10,17 @@
   const THEME_KEY = "roastery_theme";
   const CURRENCY = "ر.س";
 
+  // إعدادات المزامنة السحابية المباشرة عبر Supabase
+  const SUPABASE_URL = "https://aqninvzjceinlgkonhfp.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_kNXEbH9DNVSbsYetqKwmdg_SQYKwQoN";
+  const CLOUD_ROW_ID = "sinf_main";
+  const CLOUD_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/roastery_state`;
+
+  let lastCloudUpdatedAt = null;
+  let isCloudSaving = false;
+  let pendingCloudSave = false;
+  let isCloudSyncing = false;
+
   // ألوان طرق الدفع للرسم البياني والشارات
   const PAYMENT_METHODS = ["شبكة", "كاش", "آجل", "تحويل"];
   const PAYMENT_COLORS = {
@@ -341,8 +352,145 @@
     return seed;
   }
 
+  function setSyncBadge(status, text) {
+    const badge = document.getElementById("sync-status");
+    const label = document.getElementById("sync-label");
+    if (!badge || !label) return;
+    badge.className = `sync-badge is-${status}`;
+    label.textContent = text;
+  }
+
+  function normalizeStateObject(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    if (!Array.isArray(obj.items)) obj.items = [];
+    if (!Array.isArray(obj.sales)) obj.sales = [];
+    if (!Array.isArray(obj.expenses)) obj.expenses = [];
+    if (!Array.isArray(obj.movements)) obj.movements = [];
+    if (!Array.isArray(obj.dailyLogs)) obj.dailyLogs = [];
+    if (!Array.isArray(obj.cashboxManual)) obj.cashboxManual = [];
+    if (!Array.isArray(obj.shelfHistory)) obj.shelfHistory = [];
+    if (!obj.activeMonth || typeof obj.activeMonth !== "string") {
+      obj.activeMonth = todayISO().slice(0, 7);
+    }
+    if (!obj.monthArchives || typeof obj.monthArchives !== "object") {
+      obj.monthArchives = {};
+    }
+    if (!obj.carriedBankByMonth || typeof obj.carriedBankByMonth !== "object") {
+      obj.carriedBankByMonth = {};
+    }
+    if (!Array.isArray(obj.carriedCredits)) obj.carriedCredits = [];
+    return obj;
+  }
+
+  function supabaseHeaders(extra = {}) {
+    return {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      ...extra
+    };
+  }
+
+  async function pushStateToCloud() {
+    if (isCloudSaving) {
+      pendingCloudSave = true;
+      return;
+    }
+    isCloudSaving = true;
+    setSyncBadge("saving", "جاري الحفظ...");
+
+    try {
+      const nowIso = new Date().toISOString();
+      const res = await fetch(`${CLOUD_TABLE_ENDPOINT}?on_conflict=id`, {
+        method: "POST",
+        headers: supabaseHeaders({
+          Prefer: "resolution=merge-duplicates,return=representation"
+        }),
+        body: JSON.stringify([{
+          id: CLOUD_ROW_ID,
+          data: state,
+          updated_at: nowIso
+        }])
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
+        lastCloudUpdatedAt = rows[0].updated_at;
+      } else {
+        lastCloudUpdatedAt = nowIso;
+      }
+      setSyncBadge("online", "متزامن");
+    } catch (err) {
+      console.warn("تعذرت المزامنة مع السحابة، تم الحفظ محلياً فقط:", err);
+      setSyncBadge("offline", "محلي");
+    } finally {
+      isCloudSaving = false;
+      if (pendingCloudSave) {
+        pendingCloudSave = false;
+        pushStateToCloud();
+      }
+    }
+  }
+
+  async function pullStateFromCloud(initialLoad = false) {
+    if (isCloudSyncing || isCloudSaving) return;
+    isCloudSyncing = true;
+
+    try {
+      // عند التحديث الدوري نتحقق أولاً من updated_at لتوفير البيانات
+      if (!initialLoad && lastCloudUpdatedAt) {
+        const metaRes = await fetch(
+          `${CLOUD_TABLE_ENDPOINT}?id=eq.${CLOUD_ROW_ID}&select=updated_at`,
+          { headers: supabaseHeaders(), cache: "no-store" }
+        );
+        if (!metaRes.ok) throw new Error(`HTTP ${metaRes.status}`);
+        const metaRows = await metaRes.json();
+        if (metaRows.length > 0 && metaRows[0].updated_at === lastCloudUpdatedAt) {
+          setSyncBadge("online", "متزامن");
+          return;
+        }
+      }
+
+      const res = await fetch(
+        `${CLOUD_TABLE_ENDPOINT}?id=eq.${CLOUD_ROW_ID}&select=data,updated_at`,
+        { headers: supabaseHeaders(), cache: "no-store" }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+
+      if (rows.length === 0) {
+        // أول تشغيل على السحابة: رفع الحالة الحالية لتكون النسخة المشتركة
+        await pushStateToCloud();
+        return;
+      }
+
+      const remote = rows[0];
+      if (!initialLoad && lastCloudUpdatedAt && remote.updated_at <= lastCloudUpdatedAt) {
+        setSyncBadge("online", "متزامن");
+        return;
+      }
+
+      const normalized = normalizeStateObject(remote.data);
+      if (normalized) {
+        state = normalized;
+        lastCloudUpdatedAt = remote.updated_at;
+        selectedDashboardMonth = state.activeMonth;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+      }
+      setSyncBadge("online", "متزامن");
+    } catch (err) {
+      console.warn("تعذر جلب البيانات من السحابة:", err);
+      setSyncBadge("offline", "محلي");
+    } finally {
+      isCloudSyncing = false;
+    }
+  }
+
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    pushStateToCloud();
   }
 
   // -------------------------------------------------------------------
@@ -388,6 +536,16 @@
     document.getElementById("page-title").textContent = VIEW_TITLES[viewName] || "محمصة صنف";
     window.scrollTo({ top: 0, behavior: "smooth" });
     renderAll();
+
+    // تحميل البيانات السحابية المشتركة ثم تفعيل المزامنة التلقائية بين الأجهزة
+    pullStateFromCloud(true);
+    setInterval(() => {
+      if (!document.hidden) pullStateFromCloud(false);
+    }, 6000);
+    window.addEventListener("focus", () => pullStateFromCloud(false));
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pullStateFromCloud(false);
+    });
   }
 
   function initNavigation() {
@@ -1823,6 +1981,16 @@
     );
     saveState();
     renderAll();
+
+    // تحميل البيانات السحابية المشتركة ثم تفعيل المزامنة التلقائية بين الأجهزة
+    pullStateFromCloud(true);
+    setInterval(() => {
+      if (!document.hidden) pullStateFromCloud(false);
+    }, 6000);
+    window.addEventListener("focus", () => pullStateFromCloud(false));
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pullStateFromCloud(false);
+    });
   }
 
   function deleteItemGroup(groupName) {
@@ -2012,6 +2180,16 @@
     });
 
     renderAll();
+
+    // تحميل البيانات السحابية المشتركة ثم تفعيل المزامنة التلقائية بين الأجهزة
+    pullStateFromCloud(true);
+    setInterval(() => {
+      if (!document.hidden) pullStateFromCloud(false);
+    }, 6000);
+    window.addEventListener("focus", () => pullStateFromCloud(false));
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pullStateFromCloud(false);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", init);
