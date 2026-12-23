@@ -171,8 +171,7 @@ td.num-cell,
   gap: 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   width: 100%;
   box-sizing: border-box;
