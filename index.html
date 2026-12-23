@@ -806,6 +806,84 @@
     </form>
   </dialog>
 
+  <!-- نافذة كلمة السر لتعديل يومية مسجلة -->
+  <dialog id="modal-edit-pin" class="modal">
+    <form id="edit-pin-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>تأكيد تعديل اليومية</h3>
+        <button type="button" class="icon-btn" data-close="modal-edit-pin" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="edit-pin-info" class="repay-info">أدخل الرقم السري للمتابعة إلى تعديل اليومية:</p>
+      <div class="field">
+        <label for="edit-pin-input">الرقم السري</label>
+        <input type="password" id="edit-pin-input" inputmode="numeric" placeholder="••••" required>
+      </div>
+      <p class="form-error" id="edit-pin-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-edit-pin">إلغاء</button>
+        <button type="submit" class="btn btn-primary">تأكيد</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة تعديل بيانات يومية مسجلة -->
+  <dialog id="modal-edit-daily" class="modal modal-wide">
+    <form id="edit-daily-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3 id="edit-daily-title">تعديل اليومية</h3>
+        <button type="button" class="icon-btn" data-close="modal-edit-daily" aria-label="إغلاق">✕</button>
+      </div>
+      <input type="hidden" id="edit-daily-id">
+      <div class="form-grid">
+        <div class="field">
+          <label for="edit-daily-date">التاريخ</label>
+          <input type="date" id="edit-daily-date" required>
+        </div>
+        <div class="field">
+          <label for="edit-daily-cash">كاش (نقد)</label>
+          <input type="number" id="edit-daily-cash" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="edit-daily-network">شبكة (مدى/بطاقة)</label>
+          <input type="number" id="edit-daily-network" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="edit-daily-transfer">تحويل بنكي</label>
+          <input type="number" id="edit-daily-transfer" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field field-credit">
+          <label for="edit-daily-credit">آجل (ذمم)</label>
+          <input type="number" id="edit-daily-credit" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field" id="edit-daily-credit-customer-wrap">
+          <label for="edit-daily-credit-customer">اسم عميل الآجل</label>
+          <input type="text" id="edit-daily-credit-customer" placeholder="مثال: مقهى رشفة / أبو محمد">
+        </div>
+        <div class="field field-exp">
+          <label for="edit-daily-exp-cash">مصروف كاش</label>
+          <input type="number" id="edit-daily-exp-cash" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="edit-daily-exp-cash-note">بيان / سبب مصروف الكاش</label>
+          <input type="text" id="edit-daily-exp-cash-note" placeholder="اكتب سبب مصروف الكاش...">
+        </div>
+        <div class="field field-exp">
+          <label for="edit-daily-exp-network">مصروف شبكة</label>
+          <input type="number" id="edit-daily-exp-network" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="edit-daily-exp-network-note">بيان / سبب مصروف الشبكة</label>
+          <input type="text" id="edit-daily-exp-network-note" placeholder="اكتب سبب مصروف الشبكة...">
+        </div>
+      </div>
+      <p class="form-error" id="edit-daily-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-edit-daily">إلغاء</button>
+        <button type="submit" class="btn btn-coffee">حفظ التعديلات</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="app.js"></script>

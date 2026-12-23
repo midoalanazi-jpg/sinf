@@ -1485,6 +1485,151 @@
     showToast(log.creditPaid ? "تم تحديد الآجل كمسدد (أخضر)" : "تم إرجاع الآجل إلى غير مسدد (أحمر)");
   }
 
+  // -------------------------------------------------------------------
+  // تعديل يومية مسجلة (محمي برقم سري)
+  // -------------------------------------------------------------------
+  const EDIT_DAILY_PIN = "2222";
+  let pendingEditDailyId = null;
+
+  function syncEditDailyNotes() {
+    const creditVal = Number(document.getElementById("edit-daily-credit").value) || 0;
+    const customerInput = document.getElementById("edit-daily-credit-customer");
+    if (creditVal > 0) {
+      customerInput.disabled = false;
+      customerInput.placeholder = "مثال: مقهى رشفة / أبو محمد";
+    } else {
+      customerInput.disabled = true;
+      customerInput.placeholder = "أدخل مبلغ الآجل أولاً...";
+    }
+
+    const cashVal = Number(document.getElementById("edit-daily-exp-cash").value) || 0;
+    const cashNote = document.getElementById("edit-daily-exp-cash-note");
+    if (cashVal > 0) {
+      cashNote.disabled = false;
+      cashNote.placeholder = "اكتب سبب مصروف الكاش...";
+    } else {
+      cashNote.disabled = true;
+      cashNote.placeholder = "أدخل مبلغ مصروف الكاش أولاً...";
+    }
+
+    const netVal = Number(document.getElementById("edit-daily-exp-network").value) || 0;
+    const netNote = document.getElementById("edit-daily-exp-network-note");
+    if (netVal > 0) {
+      netNote.disabled = false;
+      netNote.placeholder = "اكتب سبب مصروف الشبكة...";
+    } else {
+      netNote.disabled = true;
+      netNote.placeholder = "أدخل مبلغ مصروف الشبكة أولاً...";
+    }
+  }
+
+  function requestEditDailyLog(logId) {
+    const log = (state.dailyLogs || []).find((d) => d.id === logId);
+    if (!log || log.deleted) return;
+
+    pendingEditDailyId = logId;
+    document.getElementById("edit-pin-info").innerHTML = `أدخل الرقم السري لتعديل يومية <strong>${escapeHtml(log.date)}</strong>:`;
+    document.getElementById("edit-pin-input").value = "";
+    setError("edit-pin-error", "");
+    const dlg = document.getElementById("modal-edit-pin");
+    dlg.showModal();
+    setTimeout(() => document.getElementById("edit-pin-input").focus(), 50);
+  }
+
+  function handleEditPinSubmit(e) {
+    e.preventDefault();
+    setError("edit-pin-error", "");
+
+    const pin = document.getElementById("edit-pin-input").value.trim();
+    if (pin !== EDIT_DAILY_PIN) {
+      document.getElementById("edit-pin-input").select();
+      return setError("edit-pin-error", "الرقم السري غير صحيح.");
+    }
+
+    const logId = pendingEditDailyId;
+    pendingEditDailyId = null;
+    document.getElementById("modal-edit-pin").close();
+    openEditDailyModal(logId);
+  }
+
+  function openEditDailyModal(logId) {
+    const log = (state.dailyLogs || []).find((d) => d.id === logId);
+    if (!log || log.deleted) return;
+
+    document.getElementById("edit-daily-id").value = log.id;
+    document.getElementById("edit-daily-title").textContent = `تعديل يومية ${log.date}`;
+    document.getElementById("edit-daily-date").value = log.date || todayISO();
+    document.getElementById("edit-daily-cash").value = Number(log.cash || 0) || "";
+    document.getElementById("edit-daily-network").value = Number(log.network || 0) || "";
+    document.getElementById("edit-daily-transfer").value = Number(log.transfer || 0) || "";
+    document.getElementById("edit-daily-credit").value = Number(log.credit || 0) || "";
+    document.getElementById("edit-daily-credit-customer").value = log.creditCustomer || "";
+    document.getElementById("edit-daily-exp-cash").value = Number(log.expCash || 0) || "";
+    document.getElementById("edit-daily-exp-cash-note").value = log.expCashNote || "";
+    document.getElementById("edit-daily-exp-network").value = Number(log.expNetwork || 0) || "";
+    document.getElementById("edit-daily-exp-network-note").value = log.expNetworkNote || "";
+    setError("edit-daily-error", "");
+    syncEditDailyNotes();
+
+    const dlg = document.getElementById("modal-edit-daily");
+    dlg.showModal();
+  }
+
+  function handleEditDailySubmit(e) {
+    e.preventDefault();
+    setError("edit-daily-error", "");
+
+    const logId = document.getElementById("edit-daily-id").value;
+    const log = (state.dailyLogs || []).find((d) => d.id === logId);
+    if (!log || log.deleted) {
+      document.getElementById("modal-edit-daily").close();
+      return;
+    }
+
+    const date = document.getElementById("edit-daily-date").value || log.date || todayISO();
+    const cash = Number(document.getElementById("edit-daily-cash").value) || 0;
+    const network = Number(document.getElementById("edit-daily-network").value) || 0;
+    const transfer = Number(document.getElementById("edit-daily-transfer").value) || 0;
+    const credit = Number(document.getElementById("edit-daily-credit").value) || 0;
+    const creditCustomer = document.getElementById("edit-daily-credit-customer").value.trim();
+    const expCash = Number(document.getElementById("edit-daily-exp-cash").value) || 0;
+    const expNetwork = Number(document.getElementById("edit-daily-exp-network").value) || 0;
+    const expCashNote = document.getElementById("edit-daily-exp-cash-note").value.trim();
+    const expNetworkNote = document.getElementById("edit-daily-exp-network-note").value.trim();
+
+    if ([cash, network, transfer, credit, expCash, expNetwork].some((v) => v < 0)) {
+      return setError("edit-daily-error", "المبالغ لا يمكن أن تكون سالبة.");
+    }
+    if (cash + network + transfer + credit + expCash + expNetwork <= 0) {
+      return setError("edit-daily-error", "أدخل مبلغاً واحداً على الأقل قبل حفظ التعديل.");
+    }
+    if (credit > 0 && !creditCustomer) {
+      return setError("edit-daily-error", "يرجى إدخال اسم عميل الآجل.");
+    }
+
+    log.date = date;
+    log.cash = cash;
+    log.network = network;
+    log.transfer = transfer;
+    log.credit = credit;
+    log.creditCustomer = credit > 0 ? creditCustomer : "";
+    if (credit <= 0) log.creditPaid = false;
+    log.expCash = expCash;
+    log.expNetwork = expNetwork;
+    log.expCashNote = expCash > 0 ? expCashNote : "";
+    log.expNetworkNote = expNetwork > 0 ? expNetworkNote : "";
+
+    const now = new Date();
+    log.editedAt = `${todayISO()} • ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+
+    state.dailyLogs.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+    saveState();
+    renderAll();
+    document.getElementById("modal-edit-daily").close();
+    showToast(`تم تعديل يومية ${log.date} بنجاح`);
+  }
+
   function deleteDailyLog(logId) {
     const log = (state.dailyLogs || []).find((d) => d.id === logId);
     if (!log || log.deleted) return;
@@ -1589,11 +1734,21 @@
 
       const expCashNoteHtml = d.expCashNote ? `<span class="exp-note-inline" title="${escapeHtml(d.expCashNote)}">${escapeHtml(d.expCashNote)}</span>` : "";
       const expNetNoteHtml = d.expNetworkNote ? `<span class="exp-note-inline" title="${escapeHtml(d.expNetworkNote)}">${escapeHtml(d.expNetworkNote)}</span>` : "";
+      const editTitle = d.editedAt ? `تعديل اليومية (آخر تعديل: ${escapeHtml(d.editedAt)})` : "تعديل اليومية";
       const actionCell = isDeleted
         ? `<span class="deleted-tag" title="حُذفت في ${escapeHtml(d.deletedAt || "")}">محذوف</span>`
         : (d.isCarriedCredit
             ? `<span class="badge-warn">آجل مرحّل</span>`
-            : `<button type="button" class="row-del-btn" data-del-daily="${d.id}" aria-label="حذف اليومية">×</button>`);
+            : `<div class="daily-row-actions">
+                <button type="button" class="row-edit-btn" data-edit-daily="${d.id}" title="${editTitle}" aria-label="تعديل اليومية">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                  <span>تعديل</span>
+                </button>
+                <button type="button" class="row-del-btn" data-del-daily="${d.id}" aria-label="حذف اليومية">×</button>
+              </div>`);
 
       return `
         <tr class="${isDeleted ? "daily-row-deleted" : ""} ${dayClass}">
@@ -1612,6 +1767,9 @@
 
     tbody.querySelectorAll("[data-toggle-credit]").forEach((btn) => {
       btn.addEventListener("click", () => toggleDailyCredit(btn.dataset.toggleCredit));
+    });
+    tbody.querySelectorAll("[data-edit-daily]").forEach((btn) => {
+      btn.addEventListener("click", () => requestEditDailyLog(btn.dataset.editDaily));
     });
     tbody.querySelectorAll("[data-del-daily]").forEach((btn) => {
       btn.addEventListener("click", () => deleteDailyLog(btn.dataset.delDaily));
@@ -2148,6 +2306,13 @@
     document.getElementById("daily-exp-cash").addEventListener("input", syncDailyExpenseNotes);
     document.getElementById("daily-exp-network").addEventListener("input", syncDailyExpenseNotes);
     syncDailyExpenseNotes();
+
+    // أحداث تعديل اليومية المحمي برقم سري
+    document.getElementById("edit-pin-form").addEventListener("submit", handleEditPinSubmit);
+    document.getElementById("edit-daily-form").addEventListener("submit", handleEditDailySubmit);
+    document.getElementById("edit-daily-credit").addEventListener("input", syncEditDailyNotes);
+    document.getElementById("edit-daily-exp-cash").addEventListener("input", syncEditDailyNotes);
+    document.getElementById("edit-daily-exp-network").addEventListener("input", syncEditDailyNotes);
 
     // أحداث صندوق المحاسبة (كاش فقط)
     document.getElementById("cashbox-form").addEventListener("submit", handleCashboxSubmit);
