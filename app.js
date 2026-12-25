@@ -2699,13 +2699,16 @@
       btn.addEventListener("click", () => confirmCreditPayment(btn.dataset.creditPayMethod));
     });
 
-    // تصدير واستيراد JSON
-    document.getElementById("btn-export-json").addEventListener("click", exportJSON);
+    // تصدير واستيراد JSON (اختياري في حال وجود الأزرار)
+    const exportBtn = document.getElementById("btn-export-json");
+    if (exportBtn) exportBtn.addEventListener("click", exportJSON);
     const importInput = document.getElementById("input-import-json");
-    importInput.addEventListener("change", (e) => {
-      handleImportFile(e.target.files[0]);
-      e.target.value = "";
-    });
+    if (importInput) {
+      importInput.addEventListener("change", (e) => {
+        handleImportFile(e.target.files[0]);
+        e.target.value = "";
+      });
+    }
 
     // أحداث اختيار المستخدم (4 كروت) وتبديله
     document.querySelectorAll("[data-select-user]").forEach((btn) => {

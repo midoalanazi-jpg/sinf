@@ -180,9 +180,9 @@ td.num-cell,
 .topbar-start {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .back-home-btn {
@@ -217,8 +217,13 @@ td.num-cell,
 .brand-mini {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
+  min-width: 0;
+}
+
+.brand-text {
+  min-width: 0;
 }
 
 .brand-icon {
@@ -249,9 +254,12 @@ td.num-cell,
 
 .brand-text strong {
   display: block;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-text span {
@@ -269,6 +277,44 @@ td.num-cell,
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 8px;
+    padding: 8px 12px !important;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .brand-text strong {
+    font-size: 0.96rem;
+  }
+  .brand-text span {
+    font-size: 0.72rem;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .user-switch-btn {
+    padding: 4px 9px;
+    font-size: 0.78rem;
+    min-height: 34px;
+    gap: 5px;
+  }
+  .sync-badge {
+    min-height: 34px;
+    padding: 0 8px;
+  }
+  .sync-badge #sync-label {
+    display: none;
+  }
+  .push-bell-btn,
+  .theme-toggle {
+    min-height: 34px;
+  }
 }
 
 /* مؤشر المزامنة السحابية المباشرة (Supabase) */
