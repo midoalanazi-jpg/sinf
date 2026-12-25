@@ -225,11 +225,21 @@ td.num-cell,
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--primary);
-  color: var(--on-primary);
-  display: grid;
-  place-items: center;
+  background: #ffffff;
+  border: 1px solid rgba(111, 66, 38, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px;
   flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-icon svg {
@@ -1213,16 +1223,18 @@ td.num-cell,
 }
 
 .user-gate-logo {
-  width: 60px;
-  height: 60px;
+  width: 84px;
+  height: 84px;
   margin: 0 auto 12px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #7d4c2d, #56321c);
-  color: #fff7ee;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(111, 66, 38, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 22px rgba(111, 66, 38, 0.28);
+  overflow: hidden;
+  padding: 6px;
+  box-shadow: 0 10px 22px rgba(111, 66, 38, 0.16);
 }
 
 .user-gate-logo svg {

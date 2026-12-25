@@ -27,8 +27,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       tag: data.tag,
-      icon: "./icon.svg",
-      badge: "./icon.svg",
+      icon: "./logo.png",
+      badge: "./logo.png",
       dir: "rtl",
       lang: "ar",
       renotify: true,
