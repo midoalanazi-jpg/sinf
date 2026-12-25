@@ -621,6 +621,41 @@
           isAuto: true
         });
       }
+
+      // سداد آجل كاش (من اليوميات الحالية)
+      if (d.creditPaid && d.creditPaidMethod === "كاش" && Number(d.credit || 0) > 0) {
+        const label = d.creditCustomer ? `${d.creditCustomer} (${d.date})` : `يومية ${d.date}`;
+        entries.push({
+          id: `auto_credit_in_${d.id}`,
+          date: d.creditPaidDate || d.date,
+          type: "in",
+          amount: Number(d.credit),
+          reason: `سداد آجل (كاش) — ${label}`,
+          source: "سداد آجل",
+          isAuto: true
+        });
+      }
+    });
+
+    // 1.5) سداد آجل مرحّل كاش في الشهر الحالي
+    (state.carriedCredits || []).forEach((c) => {
+      if (
+        c.creditPaid &&
+        c.creditPaidMethod === "كاش" &&
+        Number(c.credit || 0) > 0 &&
+        (!c.creditPaidMonth || c.creditPaidMonth === state.activeMonth)
+      ) {
+        const label = c.creditCustomer ? `${c.creditCustomer} (${c.date})` : c.date;
+        entries.push({
+          id: `auto_credit_in_${c.id}`,
+          date: c.creditPaidDate || c.date,
+          type: "in",
+          amount: Number(c.credit),
+          reason: `سداد آجل مرحّل (كاش) — ${label}`,
+          source: "سداد آجل",
+          isAuto: true
+        });
+      }
     });
 
     // 2) الحركات اليدوية المسجلة مباشرة في الصندوق
@@ -704,8 +739,11 @@
     );
     const networkSales = logsList.reduce((acc, d) => acc + Number(d.network || 0), 0);
     const transferSales = logsList.reduce((acc, d) => acc + Number(d.transfer || 0), 0);
+    const paidBankCredits = logsList
+      .filter((d) => d.creditPaid && (d.creditPaidMethod === "شبكة" || d.creditPaidMethod === "تحويل"))
+      .reduce((acc, d) => acc + Number(d.credit || 0), 0);
     const networkExpenses = logsList.reduce((acc, d) => acc + Number(d.expNetwork || 0), 0);
-    const bankBalance = networkSales + transferSales + bankDeposits - networkExpenses;
+    const bankBalance = networkSales + transferSales + paidBankCredits + bankDeposits - networkExpenses;
     return { totalIncome, totalExpenses, netProfit: totalIncome - totalExpenses, bankBalance };
   }
 
@@ -717,8 +755,18 @@
     const carriedBank = Number((state.carriedBankByMonth && state.carriedBankByMonth[state.activeMonth]) || 0);
     const networkSales = logs.reduce((acc, d) => acc + Number(d.network || 0), 0);
     const transferSales = logs.reduce((acc, d) => acc + Number(d.transfer || 0), 0);
+    const paidLogBankCredits = logs
+      .filter((d) => d.creditPaid && (d.creditPaidMethod === "شبكة" || d.creditPaidMethod === "تحويل"))
+      .reduce((acc, d) => acc + Number(d.credit || 0), 0);
+    const paidCarriedBankCredits = (state.carriedCredits || [])
+      .filter((c) =>
+        c.creditPaid &&
+        (c.creditPaidMethod === "شبكة" || c.creditPaidMethod === "تحويل") &&
+        (!c.creditPaidMonth || c.creditPaidMonth === state.activeMonth)
+      )
+      .reduce((acc, c) => acc + Number(c.credit || 0), 0);
     const networkExpenses = logs.reduce((acc, d) => acc + Number(d.expNetwork || 0), 0);
-    return carriedBank + networkSales + transferSales + bankDeposits - networkExpenses;
+    return carriedBank + networkSales + transferSales + paidLogBankCredits + paidCarriedBankCredits + bankDeposits - networkExpenses;
   }
 
   function handleRenewMonth() {
@@ -1020,7 +1068,10 @@
     filteredLogs.forEach((d) => {
       if (d.network > 0) paymentEntries.push({ paymentMethod: "شبكة", total: d.network });
       if (d.cash > 0) paymentEntries.push({ paymentMethod: "كاش", total: d.cash });
-      if (d.credit > 0) paymentEntries.push({ paymentMethod: "آجل", total: d.credit });
+      if (d.credit > 0) {
+        const method = d.creditPaid && d.creditPaidMethod ? d.creditPaidMethod : "آجل";
+        paymentEntries.push({ paymentMethod: method, total: d.credit });
+      }
       if (d.transfer > 0) paymentEntries.push({ paymentMethod: "تحويل", total: d.transfer });
     });
     if (bankDeposits > 0) {
@@ -1471,18 +1522,70 @@
     document.getElementById("modal-sold-items").close();
   }
 
-  // التبديل بين الآجل غير المسدد (أحمر) والمسدد (أخضر) بنقرة واحدة (يدعم اليوميات والآجل المرحّل)
-  function toggleDailyCredit(logId) {
+  let pendingCreditPayId = null;
+
+  function findCreditLog(logId) {
     let log = (state.dailyLogs || []).find((d) => d.id === logId);
     if (!log) {
       log = (state.carriedCredits || []).find((c) => c.id === logId);
     }
+    return log || null;
+  }
+
+  function openCreditPayModal(logId) {
+    const log = findCreditLog(logId);
     if (!log || Number(log.credit || 0) <= 0) return;
 
-    log.creditPaid = !log.creditPaid;
+    pendingCreditPayId = logId;
+    const customerText = log.creditCustomer ? `${escapeHtml(log.creditCustomer)} — ` : "";
+    document.getElementById("credit-pay-info").innerHTML =
+      `${customerText}يومية <strong>${escapeHtml(log.date)}</strong> • المبلغ: <strong>${fmtMoney(log.credit)}</strong>`;
+    document.getElementById("modal-credit-pay-method").showModal();
+  }
+
+  function confirmCreditPayment(method) {
+    if (!pendingCreditPayId) return;
+    const log = findCreditLog(pendingCreditPayId);
+    pendingCreditPayId = null;
+
+    const dlg = document.getElementById("modal-credit-pay-method");
+    if (dlg && dlg.open) dlg.close();
+    if (!log || Number(log.credit || 0) <= 0) return;
+
+    log.creditPaid = true;
+    log.creditPaidMethod = method;
+    log.creditPaidDate = todayISO();
+    log.creditPaidMonth = state.activeMonth;
+
     saveState();
     renderAll();
-    showToast(log.creditPaid ? "تم تحديد الآجل كمسدد (أخضر)" : "تم إرجاع الآجل إلى غير مسدد (أحمر)");
+
+    const targetLabel = method === "كاش" ? "صندوق الكاش" : "رصيد الشبكة / البنك";
+    showToast(`تم تسجيل السداد (${method}) وإضافة ${fmtMoney(log.credit)} إلى ${targetLabel}`);
+  }
+
+  // التبديل بين الآجل غير المسدد (أحمر) والمسدد (أخضر مع اختيار طريقة السداد)
+  function toggleDailyCredit(logId) {
+    const log = findCreditLog(logId);
+    if (!log || Number(log.credit || 0) <= 0) return;
+
+    if (!log.creditPaid) {
+      openCreditPayModal(logId);
+      return;
+    }
+
+    const hadMethod = log.creditPaidMethod;
+    log.creditPaid = false;
+    delete log.creditPaidMethod;
+    delete log.creditPaidDate;
+    delete log.creditPaidMonth;
+    saveState();
+    renderAll();
+    showToast(
+      hadMethod
+        ? `تم إرجاع الآجل إلى غير مسدد (أحمر) وإلغاء احتسابه من (${hadMethod})`
+        : "تم إرجاع الآجل إلى غير مسدد (أحمر)"
+    );
   }
 
   // -------------------------------------------------------------------
@@ -1613,7 +1716,12 @@
     log.transfer = transfer;
     log.credit = credit;
     log.creditCustomer = credit > 0 ? creditCustomer : "";
-    if (credit <= 0) log.creditPaid = false;
+    if (credit <= 0) {
+      log.creditPaid = false;
+      delete log.creditPaidMethod;
+      delete log.creditPaidDate;
+      delete log.creditPaidMonth;
+    }
     log.expCash = expCash;
     log.expNetwork = expNetwork;
     log.expCashNote = expCash > 0 ? expCashNote : "";
@@ -1680,9 +1788,9 @@
     const tbody = document.getElementById("daily-table-body");
     if (!tbody) return;
 
-    // عرض اليوميات الحالية + أي آجل مرحّل لم يُسدَّد بعد (مع الحفاظ على تاريخ الآجل الأصلي)
+    // عرض اليوميات الحالية + أي آجل مرحّل غير مسدد أو تم سداده في الشهر الحالي
     const carriedRows = (state.carriedCredits || [])
-      .filter((c) => !c.creditPaid && Number(c.credit || 0) > 0)
+      .filter((c) => Number(c.credit || 0) > 0 && (!c.creditPaid || c.creditPaidMonth === state.activeMonth))
       .map((c) => ({
         ...c,
         isCarriedCredit: true,
@@ -1728,8 +1836,14 @@
         : "";
 
       const isDeleted = Boolean(d.deleted);
+      const methodTag = d.creditPaid && d.creditPaidMethod
+        ? `<span class="credit-method-tag">${escapeHtml(d.creditPaidMethod)}</span>`
+        : "";
+      const paidTitle = d.creditPaidMethod
+        ? `مسدد (${d.creditPaidMethod}) — اضغط للإرجاع إلى غير مسدد`
+        : "مسدد — اضغط للإرجاع إلى غير مسدد";
       const creditCell = credit > 0
-        ? `<button type="button" class="credit-toggle ${d.creditPaid ? "paid" : "unpaid"}" ${isDeleted ? "disabled" : `data-toggle-credit="${d.id}"`} title="${isDeleted ? "يومية محذوفة" : (d.creditPaid ? "مسدد — اضغط للإرجاع إلى غير مسدد" : "غير مسدد — اضغط لتسجيل السداد")}">${d.creditPaid ? "✓ " : ""}${credit.toFixed(2)}</button>${creditCustomerHtml}`
+        ? `<button type="button" class="credit-toggle ${d.creditPaid ? "paid" : "unpaid"}" ${isDeleted ? "disabled" : `data-toggle-credit="${d.id}"`} title="${isDeleted ? "يومية محذوفة" : (d.creditPaid ? paidTitle : "غير مسدد — اضغط لتسجيل السداد واختيار الطريقة")}">${d.creditPaid ? "✓ " : ""}${credit.toFixed(2)}${methodTag}</button>${creditCustomerHtml}`
         : `<span class="td-muted">0.00</span>`;
 
       const expCashNoteHtml = d.expCashNote ? `<span class="exp-note-inline" title="${escapeHtml(d.expCashNote)}">${escapeHtml(d.expCashNote)}</span>` : "";
@@ -2335,6 +2449,9 @@
 
     // حدث سداد الآجل
     document.getElementById("repay-form").addEventListener("submit", handleRepaySubmit);
+    document.querySelectorAll("[data-credit-pay-method]").forEach((btn) => {
+      btn.addEventListener("click", () => confirmCreditPayment(btn.dataset.creditPayMethod));
+    });
 
     // تصدير واستيراد JSON
     document.getElementById("btn-export-json").addEventListener("click", exportJSON);

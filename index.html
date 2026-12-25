@@ -692,6 +692,40 @@
     </form>
   </dialog>
 
+  <!-- نافذة اختيار طريقة سداد الآجل (شبكة / كاش / تحويل) -->
+  <dialog id="modal-credit-pay-method" class="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>تأكيد سداد الآجل</h3>
+        <button type="button" class="icon-btn" data-close="modal-credit-pay-method" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="field">
+        <p id="credit-pay-info" class="repay-info"></p>
+      </div>
+      <p class="credit-pay-prompt">اختر طريقة السداد ليتم حساب المبلغ تلقائياً في الرصيد:</p>
+      <div class="credit-pay-choices" role="group" aria-label="طريقة سداد الآجل">
+        <button type="button" class="credit-pay-btn is-network" data-credit-pay-method="شبكة">
+          <span class="credit-pay-icon" aria-hidden="true">💳</span>
+          <span class="credit-pay-label">شبكة</span>
+          <span class="credit-pay-sub">يُضاف لرصيد الشبكة / البنك</span>
+        </button>
+        <button type="button" class="credit-pay-btn is-cash" data-credit-pay-method="كاش">
+          <span class="credit-pay-icon" aria-hidden="true">💵</span>
+          <span class="credit-pay-label">كاش</span>
+          <span class="credit-pay-sub">يُضاف لصندوق الكاش</span>
+        </button>
+        <button type="button" class="credit-pay-btn is-transfer" data-credit-pay-method="تحويل">
+          <span class="credit-pay-icon" aria-hidden="true">🏦</span>
+          <span class="credit-pay-label">تحويل</span>
+          <span class="credit-pay-sub">يُضاف لرصيد الشبكة / البنك</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-credit-pay-method">إلغاء</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- نافذة سجل تحديثات الصنف الدائم (لا يُمسح أبداً) -->
   <dialog id="modal-shelf-history" class="modal modal-wide">
     <div class="modal-card">
