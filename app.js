@@ -1073,8 +1073,8 @@
     renderAll();
     showToast(`تم حفظ ${currentLabel} وترحيل الكاش والشبكة والآجل إلى ${nextLabel}`);
     sendPushNotification(
-      "تجديد الشهر — محمصة صنف",
-      `جدّد ${currentLabel} ورحّل الأرصدة إلى ${nextLabel}`,
+      "تصفير وانتقال لشهر جديد — محمصة صنف",
+      `صفّر مبيعات الكاشير وانتقل من ${currentLabel} إلى ${nextLabel} (كاش مرحّل: ${fmtMoney(cashToCarry)} • بنك/شبكة مرحّل: ${fmtMoney(bankToCarry)})`,
       "sinf-renew"
     );
   }
@@ -1122,6 +1122,11 @@
     document.getElementById("modal-renew-month").close();
     renderAll();
     showToast("تم تصفير البرنامج بالكامل والبدء من جديد");
+    sendPushNotification(
+      "⚠️ تصفير كامل للبرنامج — محمصة صنف",
+      `صفّر كامل البرنامج والبيانات وبدأ من ${formatMonthLabel(startMonth)}`,
+      "sinf-full-reset"
+    );
   }
 
   function renderMonthCards() {
