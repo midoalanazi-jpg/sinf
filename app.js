@@ -15,6 +15,188 @@
   const SUPABASE_KEY = "sb_publishable_kNXEbH9DNVSbsYetqKwmdg_SQYKwQoN";
   const CLOUD_ROW_ID = "sinf_main";
   const CLOUD_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/roastery_state`;
+  const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
+  const VAPID_PUBLIC_KEY = "BEdxLgcAwQ71dlMlfsCZDbD7XUbpKzh0kN9Tylm3p2m8JGunY2I4CtvJmS6TD88qKWq9kyIhuklRomJ3bxnhJeE";
+  const ACTIVE_USER_KEY = "sinf_active_user";
+
+  const TEAM_USERS = ["أبو أنس", "أبو فهد", "عبدالكريم", "معاذ"];
+  let activeUser = "";
+  let swRegistration = null;
+
+  function getActiveUser() {
+    if (activeUser) return activeUser;
+    try {
+      const saved = sessionStorage.getItem(ACTIVE_USER_KEY) || "";
+      if (TEAM_USERS.includes(saved)) {
+        activeUser = saved;
+        return saved;
+      }
+    } catch {
+      // تجاهل أخطاء التخزين
+    }
+    return "";
+  }
+
+  function updateActiveUserUI() {
+    const label = document.getElementById("active-user-label");
+    const u = getActiveUser();
+    if (label) label.textContent = u || "اختر المستخدم";
+  }
+
+  function selectActiveUser(name) {
+    if (!TEAM_USERS.includes(name)) return;
+    activeUser = name;
+    try {
+      sessionStorage.setItem(ACTIVE_USER_KEY, name);
+    } catch {
+      // تجاهل
+    }
+    const overlay = document.getElementById("user-gate-overlay");
+    if (overlay) overlay.classList.add("is-hidden");
+    updateActiveUserUI();
+    showToast(`أهلاً ${name}`);
+  }
+
+  function openUserGate() {
+    const overlay = document.getElementById("user-gate-overlay");
+    if (overlay) overlay.classList.remove("is-hidden");
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i++) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function isIosDevice() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  }
+
+  function isStandalonePwa() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+
+  async function initServiceWorker() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+      await syncPushButtonUI();
+      return swRegistration;
+    } catch {
+      return null;
+    }
+  }
+
+  async function syncPushButtonUI() {
+    const btn = document.getElementById("btn-push-toggle");
+    if (!btn) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      btn.title = "الإشعارات غير مدعومة في هذا المتصفح";
+      btn.classList.remove("is-enabled");
+      return;
+    }
+    try {
+      const reg = swRegistration || (await navigator.serviceWorker.getRegistration("./sw.js"));
+      if (!reg) {
+        btn.title = "تفعيل إشعارات الجوال";
+        btn.classList.remove("is-enabled");
+        return;
+      }
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && Notification.permission === "granted") {
+        btn.classList.add("is-enabled");
+        btn.title = "إشعارات الجوال مفعّلة — اضغط للإيقاف";
+      } else {
+        btn.classList.remove("is-enabled");
+        btn.title = "تفعيل إشعارات الجوال";
+      }
+    } catch {
+      btn.classList.remove("is-enabled");
+    }
+  }
+
+  async function togglePushNotifications() {
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      if (isIosDevice() && !isStandalonePwa()) {
+        return showToast("على الآيفون: اضغط مشاركة ← إضافة إلى الشاشة الرئيسية ثم افتحه وفعّل الإشعارات");
+      }
+      return showToast("هذا المتصفح لا يدعم إشعارات الويب");
+    }
+
+    if (isIosDevice() && !isStandalonePwa()) {
+      return showToast("على الآيفون: أضف الموقع للشاشة الرئيسية أولاً (مشاركة ← إضافة إلى الشاشة الرئيسية)");
+    }
+
+    const reg = swRegistration || (await initServiceWorker());
+    if (!reg) return showToast("تعذّر تفعيل خدمة الإشعارات");
+
+    try {
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        await fetch(PUSH_FUNCTION_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "unsubscribe", endpoint: existing.endpoint })
+        }).catch(() => {});
+        await existing.unsubscribe();
+        await syncPushButtonUI();
+        return showToast("تم إيقاف إشعارات الجوال لهذا الجهاز");
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        return showToast("لم يتم السماح بالإشعارات — فعّلها من إعدادات المتصفح");
+      }
+
+      const subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+
+      const res = await fetch(PUSH_FUNCTION_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "subscribe",
+          subscription: subscription.toJSON(),
+          userName: getActiveUser() || null
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error("Edge function unavailable");
+      }
+
+      await syncPushButtonUI();
+      showToast("تم تفعيل إشعارات الجوال بنجاح ✅");
+    } catch {
+      await syncPushButtonUI();
+      showToast("تم منح الإذن — تأكد من نشر دالة send-push في Supabase لإكمال الربط");
+    }
+  }
+
+  function sendPushNotification(title, body, tag = "sinf-update") {
+    const actor = getActiveUser() || "مستخدم غير محدد";
+    const fullBody = `${actor}: ${body}`;
+    fetch(PUSH_FUNCTION_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "notify",
+        title: title || "محمصة صنف",
+        body: fullBody,
+        tag,
+        url: "./"
+      })
+    }).catch(() => {
+      // إرسال صامت في الخلفية بدون التأثير على عمل التطبيق
+    });
+  }
 
   let lastCloudUpdatedAt = null;
   let isCloudSaving = false;
@@ -890,6 +1072,11 @@
     document.getElementById("modal-renew-month").close();
     renderAll();
     showToast(`تم حفظ ${currentLabel} وترحيل الكاش والشبكة والآجل إلى ${nextLabel}`);
+    sendPushNotification(
+      "تجديد الشهر — محمصة صنف",
+      `جدّد ${currentLabel} ورحّل الأرصدة إلى ${nextLabel}`,
+      "sinf-renew"
+    );
   }
 
   // فتح نافذة كلمة السر قبل تصفير البرنامج كاملاً
@@ -1345,6 +1532,12 @@
 
     renderAll();
     showToast(`تم حفظ يومية ${logData.date} بنجاح`);
+    const dayTotal = Number(logData.cash || 0) + Number(logData.network || 0) + Number(logData.transfer || 0) + Number(logData.credit || 0);
+    sendPushNotification(
+      "يومية جديدة — محمصة صنف",
+      `حفظ يومية ${logData.date} بإجمالي ${fmtMoney(dayTotal)}`,
+      "sinf-daily"
+    );
   }
 
   function handleDailySubmit(e) {
@@ -1562,6 +1755,11 @@
 
     const targetLabel = method === "كاش" ? "صندوق الكاش" : "رصيد الشبكة / البنك";
     showToast(`تم تسجيل السداد (${method}) وإضافة ${fmtMoney(log.credit)} إلى ${targetLabel}`);
+    sendPushNotification(
+      "سداد آجل — محمصة صنف",
+      `سجّل سداد آجل ${fmtMoney(log.credit)} (${method})${log.creditCustomer ? ` — ${log.creditCustomer}` : ""}`,
+      "sinf-credit"
+    );
   }
 
   // التبديل بين الآجل غير المسدد (أحمر) والمسدد (أخضر مع اختيار طريقة السداد)
@@ -1585,6 +1783,11 @@
       hadMethod
         ? `تم إرجاع الآجل إلى غير مسدد (أحمر) وإلغاء احتسابه من (${hadMethod})`
         : "تم إرجاع الآجل إلى غير مسدد (أحمر)"
+    );
+    sendPushNotification(
+      "تعديل حالة آجل — محمصة صنف",
+      `أرجع آجل ${fmtMoney(log.credit)}${log.creditCustomer ? ` (${log.creditCustomer})` : ""} إلى غير مسدد`,
+      "sinf-credit"
     );
   }
 
@@ -1736,6 +1939,12 @@
     renderAll();
     document.getElementById("modal-edit-daily").close();
     showToast(`تم تعديل يومية ${log.date} بنجاح`);
+    const editedTotal = Number(log.cash || 0) + Number(log.network || 0) + Number(log.transfer || 0) + Number(log.credit || 0);
+    sendPushNotification(
+      "تعديل يومية — محمصة صنف",
+      `عدّل يومية ${log.date} (الإجمالي الجديد: ${fmtMoney(editedTotal)})`,
+      "sinf-daily-edit"
+    );
   }
 
   function deleteDailyLog(logId) {
@@ -1782,6 +1991,11 @@
     saveState();
     renderAll();
     showToast(hasDeductions ? "تم تمييز اليومية كمحذوفة وإرجاع الكميات للمخزون" : "تم تمييز اليومية كمحذوفة");
+    sendPushNotification(
+      "حذف يومية — محمصة صنف",
+      `حذف يومية ${log.date}`,
+      "sinf-daily-del"
+    );
   }
 
   function renderSalesView() {
@@ -1998,14 +2212,29 @@
     syncCashboxBankOption();
     renderAll();
     showToast(isBankDeposit ? "تم الخصم من الصندوق وإضافته تلقائياً إلى رصيد الشبكة / البنك" : (type === "in" ? "تم تسجيل دخول كاش للصندوق" : "تم تسجيل خروج كاش من الصندوق"));
+    sendPushNotification(
+      "حركة صندوق — محمصة صنف",
+      isBankDeposit
+        ? `سجّل إيداع بنكي ${fmtMoney(amount)} (${reason})`
+        : `سجّل ${type === "in" ? "دخول كاش" : "خروج كاش"} ${fmtMoney(amount)} — ${reason}`,
+      "sinf-cashbox"
+    );
   }
 
   function deleteCashboxManual(id) {
     if (!confirm("هل تريد حذف هذه الحركة اليدوية من الصندوق؟")) return;
+    const removed = (state.cashboxManual || []).find((m) => m.id === id);
     state.cashboxManual = (state.cashboxManual || []).filter((m) => m.id !== id);
     saveState();
     renderAll();
     showToast("تم حذف الحركة");
+    if (removed) {
+      sendPushNotification(
+        "حذف حركة صندوق — محمصة صنف",
+        `حذف حركة ${fmtMoney(removed.amount)} (${removed.reason || ""})`,
+        "sinf-cashbox"
+      );
+    }
   }
 
   function renderExpensesView() {
@@ -2192,10 +2421,12 @@
       return setError("item-error", "يرجى تحديد حجم واحد على الأقل (كيلو / نص / ربع / حبة).");
     }
 
+    const shelfChangesSummary = [];
     selectedBoxes.forEach((cb) => {
       const unit = cb.value;
       const qtyInput = document.querySelector(`[data-qty-for="${unit}"]`);
       const qtyToAdd = Math.max(0, Number(qtyInput ? qtyInput.value : 0) || 0);
+      shelfChangesSummary.push(`${unit}: +${qtyToAdd}`);
 
       const existing = state.items.find(
         (i) => i.name.trim() === name && normalizeShelfSize(i.unit) === unit
@@ -2232,6 +2463,11 @@
     const sel = document.getElementById("shelf-existing-item");
     if (sel && shelfAddMode === "new") sel.value = name;
     showToast(`تم التحديث على الرف للصنف "${name}"`);
+    sendPushNotification(
+      "تحديث الرف — محمصة صنف",
+      `${shelfAddMode === "new" ? "أضاف صنف جديد" : "حدّث كمية"} «${name}» (${shelfChangesSummary.join("، ")})`,
+      "sinf-shelf"
+    );
   }
 
   function adjustItemStock(itemId, delta) {
@@ -2253,6 +2489,11 @@
     );
     saveState();
     renderAll();
+    sendPushNotification(
+      "تعديل سريع للرف — محمصة صنف",
+      `${actualDelta > 0 ? "زاد" : "أنقص"} ${item.name} (${normalizeShelfSize(item.unit)}) بمقدار ${Math.abs(actualDelta)} — المتبقي: ${after}`,
+      "sinf-shelf"
+    );
 
     // تحميل البيانات السحابية المشتركة ثم تفعيل المزامنة التلقائية بين الأجهزة
     pullStateFromCloud(true);
@@ -2271,6 +2512,11 @@
     saveState();
     renderAll();
     showToast(`تم حذف "${groupName}"`);
+    sendPushNotification(
+      "حذف من الرف — محمصة صنف",
+      `حذف الصنف «${groupName}» من الرف`,
+      "sinf-shelf"
+    );
   }
 
   function renderInventoryView() {
@@ -2460,6 +2706,28 @@
       handleImportFile(e.target.files[0]);
       e.target.value = "";
     });
+
+    // أحداث اختيار المستخدم (4 كروت) وتبديله
+    document.querySelectorAll("[data-select-user]").forEach((btn) => {
+      btn.addEventListener("click", () => selectActiveUser(btn.dataset.selectUser));
+    });
+    const switchUserBtn = document.getElementById("btn-switch-user");
+    if (switchUserBtn) {
+      switchUserBtn.addEventListener("click", openUserGate);
+    }
+    const existingUser = getActiveUser();
+    updateActiveUserUI();
+    if (existingUser) {
+      const overlay = document.getElementById("user-gate-overlay");
+      if (overlay) overlay.classList.add("is-hidden");
+    }
+
+    // أحداث إشعارات الجوال (Web Push)
+    const pushBtn = document.getElementById("btn-push-toggle");
+    if (pushBtn) {
+      pushBtn.addEventListener("click", togglePushNotifications);
+    }
+    initServiceWorker();
 
     renderAll();
 

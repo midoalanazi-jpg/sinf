@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>محمصة صنف — نظام الجرد والمبيعات والمصروفات</title>
+  <meta name="theme-color" content="#6f4226">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="محمصة صنف">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
   <!-- خط عربي واضح وحديث (Almarai) مع خطوط نظام بديلة للعمل بدون إنترنت -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +17,48 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- شاشة اختيار المستخدم (4 كروت) عند فتح الموقع -->
+  <div id="user-gate-overlay" class="user-gate-overlay" role="dialog" aria-modal="true" aria-labelledby="user-gate-title">
+    <div class="user-gate-card">
+      <div class="user-gate-brand">
+        <div class="user-gate-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+            <line x1="6" y1="2" x2="6" y2="4"/>
+            <line x1="10" y1="2" x2="10" y2="4"/>
+            <line x1="14" y1="2" x2="14" y2="4"/>
+          </svg>
+        </div>
+        <h1 id="user-gate-title">محمصة صنف</h1>
+        <p class="user-gate-subtitle">اختر اسمك للدخول إلى نظام الجرد والمبيعات</p>
+      </div>
+
+      <div class="user-gate-grid" role="group" aria-label="اختر المستخدم">
+        <button type="button" class="user-pick-card u-1" data-select-user="أبو أنس">
+          <span class="user-pick-avatar" aria-hidden="true">أ</span>
+          <span class="user-pick-name">أبو أنس</span>
+          <span class="user-pick-hint">اضغط للدخول ←</span>
+        </button>
+        <button type="button" class="user-pick-card u-2" data-select-user="أبو فهد">
+          <span class="user-pick-avatar" aria-hidden="true">ف</span>
+          <span class="user-pick-name">أبو فهد</span>
+          <span class="user-pick-hint">اضغط للدخول ←</span>
+        </button>
+        <button type="button" class="user-pick-card u-3" data-select-user="عبدالكريم">
+          <span class="user-pick-avatar" aria-hidden="true">ع</span>
+          <span class="user-pick-name">عبدالكريم</span>
+          <span class="user-pick-hint">اضغط للدخول ←</span>
+        </button>
+        <button type="button" class="user-pick-card u-4" data-select-user="معاذ">
+          <span class="user-pick-avatar" aria-hidden="true">م</span>
+          <span class="user-pick-name">معاذ</span>
+          <span class="user-pick-hint">اضغط للدخول ←</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="simple-shell">
 
     <!-- شريط علوي بسيط وواضح -->
@@ -42,6 +90,16 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="user-switch-btn" id="btn-switch-user" title="تبديل المستخدم" aria-label="تبديل المستخدم">
+          <span class="user-switch-dot" aria-hidden="true"></span>
+          <span id="active-user-label">اختر المستخدم</span>
+        </button>
+        <button type="button" class="icon-btn push-bell-btn" id="btn-push-toggle" title="تفعيل إشعارات الجوال" aria-label="تفعيل إشعارات الجوال">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+        </button>
         <span class="sync-badge is-loading" id="sync-status" title="حالة المزامنة السحابية">
           <span class="sync-dot"></span>
           <span id="sync-label">جاري الربط...</span>
