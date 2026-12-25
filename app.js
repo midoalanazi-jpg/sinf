@@ -46,6 +46,7 @@
   function selectActiveUser(name) {
     if (!TEAM_USERS.includes(name)) return;
     activeUser = name;
+    dashboardUnlocked = false;
     try {
       sessionStorage.setItem(ACTIVE_USER_KEY, name);
     } catch {
@@ -707,7 +708,34 @@
     inventory: "الرف — المخزون والتقارير"
   };
 
+  const DASHBOARD_PASSWORD = "صنف1";
+  let dashboardUnlocked = false;
+
+  function openDashboardPinModal() {
+    document.getElementById("dashboard-pin-input").value = "";
+    setError("dashboard-pin-error", "");
+    const dlg = document.getElementById("modal-dashboard-pin");
+    dlg.showModal();
+    setTimeout(() => document.getElementById("dashboard-pin-input").focus(), 50);
+  }
+
+  function handleDashboardPinSubmit(e) {
+    e.preventDefault();
+    setError("dashboard-pin-error", "");
+    const entered = document.getElementById("dashboard-pin-input").value.trim();
+    if (entered !== DASHBOARD_PASSWORD) {
+      return setError("dashboard-pin-error", "كلمة السر غير صحيحة.");
+    }
+    dashboardUnlocked = true;
+    document.getElementById("modal-dashboard-pin").close();
+    switchView("dashboard");
+  }
+
   function switchView(viewName) {
+    if (viewName === "dashboard" && !dashboardUnlocked) {
+      openDashboardPinModal();
+      return;
+    }
     document.querySelectorAll(".view").forEach((sec) => {
       const isActive = sec.id === `view-${viewName}`;
       sec.hidden = !isActive;
@@ -2662,6 +2690,7 @@
     });
     document.getElementById("btn-full-reset").addEventListener("click", handleFullReset);
     document.getElementById("reset-pin-form").addEventListener("submit", handleResetPinSubmit);
+    document.getElementById("dashboard-pin-form").addEventListener("submit", handleDashboardPinSubmit);
 
     // أحداث نموذج الكاشير (اليومية)
     document.getElementById("daily-form").addEventListener("submit", handleDailySubmit);

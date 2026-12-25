@@ -871,6 +871,26 @@
     </form>
   </dialog>
 
+  <!-- نافذة كلمة السر للدخول إلى مجلد الإدارة -->
+  <dialog id="modal-dashboard-pin" class="modal">
+    <form id="dashboard-pin-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>دخول مجلد الإدارة</h3>
+        <button type="button" class="icon-btn" data-close="modal-dashboard-pin" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="repay-info">أدخل كلمة السر لفتح <strong>مجلد الإدارة</strong>:</p>
+      <div class="field">
+        <label for="dashboard-pin-input">كلمة السر</label>
+        <input type="password" id="dashboard-pin-input" placeholder="أدخل كلمة السر..." autocomplete="off" required>
+      </div>
+      <p class="form-error" id="dashboard-pin-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-dashboard-pin">إلغاء</button>
+        <button type="submit" class="btn btn-primary">دخول</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- نافذة كلمة السر لتعديل يومية مسجلة -->
   <dialog id="modal-edit-pin" class="modal">
     <form id="edit-pin-form" method="dialog" class="modal-card" novalidate>
