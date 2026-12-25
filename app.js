@@ -870,7 +870,7 @@
     const today = todayISO();
     const todayLogs = (state.dailyLogs || []).filter((d) => !d.deleted && d.date === today);
     const todaySalesTotal = todayLogs.reduce(
-      (acc, d) => acc + Number(d.cash || 0) + Number(d.network || 0) + Number(d.transfer || 0) + Number(d.credit || 0),
+      (acc, d) => acc + Number(d.cash || 0) + Number(d.network || 0) + Number(d.transfer || 0) + (d.creditPaid ? Number(d.credit || 0) : 0),
       0
     );
     const lowCount = state.items.filter((it) => Number(it.stock) <= Number(it.minStock)).length;
@@ -909,10 +909,10 @@
     return `شهر ${Number(mStr)} (${ARABIC_MONTH_NAMES[mIdx]} ${yStr})`;
   }
 
-  // حساب ملخص شهر من يوميات الكاشير وإيداعات البنك
+  // حساب ملخص شهر من يوميات الكاشير وإيداعات البنك (الآجل غير المسدد لا يُحسب ضمن الدخل أو الربح)
   function computeMonthSummary(logsList, bankDeposits) {
     const totalIncome = logsList.reduce(
-      (acc, d) => acc + Number(d.cash || 0) + Number(d.network || 0) + Number(d.transfer || 0) + Number(d.credit || 0),
+      (acc, d) => acc + Number(d.cash || 0) + Number(d.network || 0) + Number(d.transfer || 0) + (d.creditPaid ? Number(d.credit || 0) : 0),
       0
     );
     const totalExpenses = logsList.reduce(
@@ -1255,8 +1255,8 @@
     filteredLogs.forEach((d) => {
       if (d.network > 0) paymentEntries.push({ paymentMethod: "شبكة", total: d.network });
       if (d.cash > 0) paymentEntries.push({ paymentMethod: "كاش", total: d.cash });
-      if (d.credit > 0) {
-        const method = d.creditPaid && d.creditPaidMethod ? d.creditPaidMethod : "آجل";
+      if (d.credit > 0 && d.creditPaid) {
+        const method = d.creditPaidMethod || "آجل";
         paymentEntries.push({ paymentMethod: method, total: d.credit });
       }
       if (d.transfer > 0) paymentEntries.push({ paymentMethod: "تحويل", total: d.transfer });
@@ -1532,7 +1532,7 @@
 
     renderAll();
     showToast(`تم حفظ يومية ${logData.date} بنجاح`);
-    const dayTotal = Number(logData.cash || 0) + Number(logData.network || 0) + Number(logData.transfer || 0) + Number(logData.credit || 0);
+    const dayTotal = Number(logData.cash || 0) + Number(logData.network || 0) + Number(logData.transfer || 0) + (logData.creditPaid ? Number(logData.credit || 0) : 0);
     sendPushNotification(
       "يومية جديدة — محمصة صنف",
       `حفظ يومية ${logData.date} بإجمالي ${fmtMoney(dayTotal)}`,
@@ -1939,7 +1939,7 @@
     renderAll();
     document.getElementById("modal-edit-daily").close();
     showToast(`تم تعديل يومية ${log.date} بنجاح`);
-    const editedTotal = Number(log.cash || 0) + Number(log.network || 0) + Number(log.transfer || 0) + Number(log.credit || 0);
+    const editedTotal = Number(log.cash || 0) + Number(log.network || 0) + Number(log.transfer || 0) + (log.creditPaid ? Number(log.credit || 0) : 0);
     sendPushNotification(
       "تعديل يومية — محمصة صنف",
       `عدّل يومية ${log.date} (الإجمالي الجديد: ${fmtMoney(editedTotal)})`,
@@ -2034,7 +2034,7 @@
       const credit = Number(d.credit || 0);
       const expCash = Number(d.expCash || 0);
       const expNetwork = Number(d.expNetwork || 0);
-      const total = cash + network + transfer + credit;
+      const total = cash + network + transfer + (d.creditPaid ? credit : 0);
 
       const prev = logs[idx - 1];
       const next = logs[idx + 1];
