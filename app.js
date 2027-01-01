@@ -708,7 +708,7 @@
     inventory: "الرف — المخزون والتقارير"
   };
 
-  const DASHBOARD_PASSWORD = "صنف1";
+  const DASHBOARD_PASSWORD = "صنفصنف";
   let dashboardUnlocked = false;
 
   function openDashboardPinModal() {
