@@ -337,6 +337,7 @@
             <span class="kpi-label">رصيد الشبكة / البنك</span>
             <strong class="kpi-value" id="kpi-bank-balance">0.00 ر.س</strong>
             <span class="kpi-sub" id="kpi-bank-sub">يشمل إيداعات الكاش للبنك</span>
+            <button type="button" class="kpi-action-btn" id="btn-opening-bank">+ رصيد افتتاحي</button>
           </article>
           <article class="card kpi-card cash-now">
             <span class="kpi-label">الكاش الآن</span>
@@ -867,6 +868,26 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" data-close="modal-reset-pin">إلغاء</button>
         <button type="submit" class="btn btn-danger-outline">تأكيد التصفير الكامل</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة إضافة أو تعديل الرصيد الافتتاحي للشبكة -->
+  <dialog id="modal-opening-bank" class="modal">
+    <form id="opening-bank-form" method="dialog" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h3>رصيد افتتاحي للشبكة</h3>
+        <button type="button" class="icon-btn" data-close="modal-opening-bank" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="opening-bank-info" class="repay-info"></p>
+      <div class="field">
+        <label for="opening-bank-input">مبلغ الرصيد الافتتاحي (ر.س)</label>
+        <input type="number" id="opening-bank-input" step="0.01" min="0" placeholder="0.00" required>
+      </div>
+      <p class="form-error" id="opening-bank-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-opening-bank">إلغاء</button>
+        <button type="submit" class="btn btn-primary">حفظ الرصيد</button>
       </div>
     </form>
   </dialog>

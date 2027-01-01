@@ -2128,6 +2128,44 @@ td.num-cell,
   color: var(--text-muted);
 }
 
+.kpi-action-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 123, 8, 0.35);
+  background: rgba(197, 143, 26, 0.12);
+  color: #9a6700;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.kpi-action-btn:hover {
+  background: rgba(197, 143, 26, 0.22);
+  border-color: rgba(180, 123, 8, 0.6);
+  transform: translateY(-1px);
+}
+
+.kpi-action-btn:focus-visible {
+  outline: 2px solid #c58f1a;
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .kpi-action-btn {
+  border-color: rgba(250, 204, 21, 0.35);
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde047;
+}
+
+[data-theme="dark"] .kpi-action-btn:hover {
+  background: rgba(234, 179, 8, 0.24);
+  border-color: rgba(250, 204, 21, 0.6);
+}
+
 .two-col-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

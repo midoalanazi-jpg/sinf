@@ -487,7 +487,7 @@
     const activeMonth = today.slice(0, 7);
     const monthArchives = {};
 
-    return { items, sales, expenses, movements, dailyLogs, cashboxManual, shelfHistory: [], activeMonth, monthArchives, carriedBankByMonth: {}, carriedCredits: [] };
+    return { items, sales, expenses, movements, dailyLogs, cashboxManual, shelfHistory: [], activeMonth, monthArchives, carriedBankByMonth: {}, openingBankByMonth: {}, carriedCredits: [] };
   }
 
   function loadState() {
@@ -519,6 +519,9 @@
           }
           if (!parsed.carriedBankByMonth || typeof parsed.carriedBankByMonth !== "object") {
             parsed.carriedBankByMonth = {};
+          }
+          if (!parsed.openingBankByMonth || typeof parsed.openingBankByMonth !== "object") {
+            parsed.openingBankByMonth = {};
           }
           if (!Array.isArray(parsed.carriedCredits)) {
             parsed.carriedCredits = [];
@@ -560,6 +563,9 @@
     }
     if (!obj.carriedBankByMonth || typeof obj.carriedBankByMonth !== "object") {
       obj.carriedBankByMonth = {};
+    }
+    if (!obj.openingBankByMonth || typeof obj.openingBankByMonth !== "object") {
+      obj.openingBankByMonth = {};
     }
     if (!Array.isArray(obj.carriedCredits)) obj.carriedCredits = [];
     return obj;
@@ -963,6 +969,7 @@
       .filter((m) => m.type === "out" && m.isBankDeposit)
       .reduce((acc, m) => acc + Number(m.amount || 0), 0);
     const carriedBank = Number((state.carriedBankByMonth && state.carriedBankByMonth[state.activeMonth]) || 0);
+    const openingBank = Number((state.openingBankByMonth && state.openingBankByMonth[state.activeMonth]) || 0);
     const networkSales = logs.reduce((acc, d) => acc + Number(d.network || 0), 0);
     const transferSales = logs.reduce((acc, d) => acc + Number(d.transfer || 0), 0);
     const paidLogBankCredits = logs
@@ -976,7 +983,75 @@
       )
       .reduce((acc, c) => acc + Number(c.credit || 0), 0);
     const networkExpenses = logs.reduce((acc, d) => acc + Number(d.expNetwork || 0), 0);
-    return carriedBank + networkSales + transferSales + paidLogBankCredits + paidCarriedBankCredits + bankDeposits - networkExpenses;
+    return carriedBank + openingBank + networkSales + transferSales + paidLogBankCredits + paidCarriedBankCredits + bankDeposits - networkExpenses;
+  }
+
+  function openOpeningBankModal() {
+    const activeKey = state.activeMonth;
+    const currentOpening = Number((state.openingBankByMonth && state.openingBankByMonth[activeKey]) || 0);
+    const carriedBank = Number((state.carriedBankByMonth && state.carriedBankByMonth[activeKey]) || 0);
+    const infoEl = document.getElementById("opening-bank-info");
+    const inputEl = document.getElementById("opening-bank-input");
+    setError("opening-bank-error", "");
+
+    const parts = [
+      `أدخل الرصيد الافتتاحي للشبكة / البنك لشهر <strong>${escapeHtml(formatMonthLabel(activeKey))}</strong>.`,
+      `هذا المبلغ يُضاف مباشرة إلى <strong>رصيد الشبكة / البنك</strong> فقط ولا يؤثر على مبيعات أو أرباح الشهر.`
+    ];
+    if (carriedBank > 0) {
+      parts.push(`(ملاحظة: يوجد رصيد مرحّل من الشهر السابق قدره <strong>${escapeHtml(fmtMoney(carriedBank))}</strong> وسيبقى محفوظاً فوق هذا الرصيد.)`);
+    }
+    if (infoEl) infoEl.innerHTML = parts.join(" ");
+    if (inputEl) inputEl.value = currentOpening > 0 ? String(currentOpening) : "";
+
+    const dlg = document.getElementById("modal-opening-bank");
+    if (dlg) {
+      dlg.showModal();
+      setTimeout(() => {
+        if (inputEl) {
+          inputEl.focus();
+          inputEl.select();
+        }
+      }, 50);
+    }
+  }
+
+  function handleOpeningBankSubmit(e) {
+    e.preventDefault();
+    setError("opening-bank-error", "");
+
+    const raw = document.getElementById("opening-bank-input").value.trim();
+    const amount = raw === "" ? 0 : Number(raw);
+    if (!Number.isFinite(amount) || amount < 0) {
+      return setError("opening-bank-error", "يرجى إدخال مبلغ صحيح (صفر أو أكبر).");
+    }
+
+    if (!state.openingBankByMonth || typeof state.openingBankByMonth !== "object") {
+      state.openingBankByMonth = {};
+    }
+
+    const activeKey = state.activeMonth;
+    const rounded = Number(amount.toFixed(2));
+    if (rounded > 0) {
+      state.openingBankByMonth[activeKey] = rounded;
+    } else {
+      delete state.openingBankByMonth[activeKey];
+    }
+
+    saveState();
+    document.getElementById("modal-opening-bank").close();
+    renderAll();
+
+    if (rounded > 0) {
+      showToast(`تم حفظ الرصيد الافتتاحي للشبكة: ${fmtMoney(rounded)}`);
+      sendPushNotification(
+        "تحديث رصيد افتتاحي للشبكة — محمصة صنف",
+        `ضبط الرصيد الافتتاحي للشبكة لشهر ${formatMonthLabel(activeKey)} على ${fmtMoney(rounded)}`,
+        "sinf-opening-bank"
+      );
+    } else {
+      showToast("تم مسح الرصيد الافتتاحي للشبكة لهذا الشهر");
+    }
   }
 
   function handleRenewMonth() {
@@ -1064,6 +1139,7 @@
       monthKey: currentKey,
       ...summary,
       bankBalance: bankToCarry,
+      openingBank: Number((state.openingBankByMonth && state.openingBankByMonth[currentKey]) || 0),
       bankDeposits,
       dailyLogs: logsSnapshot,
       archivedAt: todayISO()
@@ -1141,6 +1217,7 @@
       activeMonth: startMonth,
       monthArchives: {},
       carriedBankByMonth: {},
+      openingBankByMonth: {},
       carriedCredits: []
     };
     selectedDashboardMonth = startMonth;
@@ -1250,6 +1327,9 @@
     const carriedBank = isViewingActive
       ? Number((state.carriedBankByMonth && state.carriedBankByMonth[state.activeMonth]) || 0)
       : 0;
+    const openingBank = isViewingActive
+      ? Number((state.openingBankByMonth && state.openingBankByMonth[state.activeMonth]) || 0)
+      : (archived ? Number(archived.openingBank || 0) : 0);
     const bankBalance = isViewingActive
       ? getCurrentBankBalance()
       : (archived ? Number(archived.bankBalance || 0) : 0);
@@ -1266,12 +1346,18 @@
 
     const bankValEl = document.getElementById("kpi-bank-balance");
     const bankSubEl = document.getElementById("kpi-bank-sub");
+    const openingBankBtn = document.getElementById("btn-opening-bank");
     if (bankValEl) bankValEl.textContent = fmtMoney(bankBalance);
     if (bankSubEl) {
       const parts = [];
+      if (openingBank > 0) parts.push(`افتتاحي: ${fmtMoney(openingBank)}`);
       if (carriedBank > 0) parts.push(`مرحّل: ${fmtMoney(carriedBank)}`);
       if (bankDeposits > 0) parts.push(`إيداع كاش: ${fmtMoney(bankDeposits)}`);
       bankSubEl.textContent = parts.length > 0 ? parts.join(" • ") : "شبكة + تحويل + إيداع بنكي − مصروف شبكة";
+    }
+    if (openingBankBtn) {
+      openingBankBtn.hidden = !isViewingActive;
+      openingBankBtn.textContent = openingBank > 0 ? "تعديل الرصيد الافتتاحي" : "+ رصيد افتتاحي";
     }
 
     const cashNowEl = document.getElementById("kpi-cash-now");
@@ -2691,6 +2777,10 @@
     document.getElementById("btn-full-reset").addEventListener("click", handleFullReset);
     document.getElementById("reset-pin-form").addEventListener("submit", handleResetPinSubmit);
     document.getElementById("dashboard-pin-form").addEventListener("submit", handleDashboardPinSubmit);
+    const openingBankBtn = document.getElementById("btn-opening-bank");
+    if (openingBankBtn) openingBankBtn.addEventListener("click", openOpeningBankModal);
+    const openingBankForm = document.getElementById("opening-bank-form");
+    if (openingBankForm) openingBankForm.addEventListener("submit", handleOpeningBankSubmit);
 
     // أحداث نموذج الكاشير (اليومية)
     document.getElementById("daily-form").addEventListener("submit", handleDailySubmit);
